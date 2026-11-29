@@ -14,17 +14,21 @@ namespace StajSistemi.Controllers;
 public class AdminController : Controller
 {
     private const int PageSize = 10;
+    private const int CompletedPageSize = 17; // Ek-17 şablonu en fazla 17 öğrenci alır
     private const string DatasetRule = "Veri seti karşılaştırma";
 
     private readonly AppDbContext _db;
     private readonly ICurrentUserService _currentUser;
     private readonly IAdminDocumentService _adminDocs;
+    private readonly IEk17Service _ek17;
 
-    public AdminController(AppDbContext db, ICurrentUserService currentUser, IAdminDocumentService adminDocs)
+    public AdminController(AppDbContext db, ICurrentUserService currentUser,
+        IAdminDocumentService adminDocs, IEk17Service ek17)
     {
         _db = db;
         _currentUser = currentUser;
         _adminDocs = adminDocs;
+        _ek17 = ek17;
     }
 
     // [Authorize]'a ek ikinci kontrol: rol yoksa 403.
@@ -93,6 +97,23 @@ public class AdminController : Controller
     {
         var model = await BuildListAsync(DocumentStatus.Tamamlandi, q, null, dateFrom, dateTo, page, true);
         return View("Documents", model);
+    }
+
+    // Seçilen Tamamlandı belgelerden Ek-17 (.xlsx) üretir ve indirir.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Ek17(int[] ids)
+    {
+        var result = await _ek17.GenerateAsync(ids, User.Identity?.Name ?? "");
+        if (!result.Success)
+        {
+            TempData["Error"] = result.Error;
+            return RedirectToAction("Completed");
+        }
+
+        return File(result.Content!,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            result.FileName);
     }
 
     public async Task<IActionResult> Details(int id)
@@ -202,6 +223,7 @@ public class AdminController : Controller
         DocumentStatus? status, string? q, string? rule,
         DateTime? dateFrom, DateTime? dateTo, int page, bool onlyCompleted)
     {
+        var pageSize = onlyCompleted ? CompletedPageSize : PageSize;
         var query = _db.Documents.AsQueryable();
 
         if (status != null)
@@ -231,13 +253,13 @@ public class AdminController : Controller
         }
 
         var total = await query.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)PageSize));
+        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
         page = Math.Clamp(page, 1, totalPages);
 
         var rows = await query
             .OrderByDescending(d => d.UploadedAt)
-            .Skip((page - 1) * PageSize)
-            .Take(PageSize)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(d => new AdminDocumentRow
             {
                 Id = d.Id,

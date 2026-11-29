@@ -6,17 +6,15 @@
     ViewData["Title"] = Model.OnlyCompleted ? "Tamamlananlar" : "Başvurular";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>@ViewData["Title"]</h2>
-    @if (Model.OnlyCompleted)
-    {
-        <button class="btn btn-outline-secondary" disabled title="Final aşamasında">Ek-17 oluştur (final)</button>
-    }
-</div>
+<h2 class="mb-3">@ViewData["Title"]</h2>
 
 @if (TempData["Message"] != null)
 {
     <div class="alert alert-info">@TempData["Message"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
 }
 
 <form method="get" asp-action="@pageAction" class="row g-2 mb-3">
@@ -62,31 +60,49 @@
 }
 else
 {
-    <table class="table table-striped align-middle">
-        <thead>
-            <tr>
-                <th>Öğrenci no</th>
-                <th>Ad Soyad</th>
-                <th>Biçim</th>
-                <th>Statü</th>
-                <th>Yükleme tarihi</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var r in Model.Rows)
-            {
+    <form method="post" asp-action="Ek17">
+        <table class="table table-striped align-middle">
+            <thead>
                 <tr>
-                    <td>@r.StudentNo</td>
-                    <td>@r.StudentName</td>
-                    <td>@r.FileType</td>
-                    <td><span class="badge @StatusDisplay.BadgeClass(r.Status)">@StatusDisplay.Label(r.Status)</span></td>
-                    <td>@r.UploadedAt.ToString("dd.MM.yyyy HH:mm")</td>
-                    <td><a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@r.Id">İncele</a></td>
+                    @if (Model.OnlyCompleted)
+                    {
+                        <th style="width:40px"><input type="checkbox" id="selectAll" class="form-check-input" title="Tümünü seç" /></th>
+                    }
+                    <th>Öğrenci no</th>
+                    <th>Ad Soyad</th>
+                    <th>Biçim</th>
+                    <th>Statü</th>
+                    <th>Yükleme tarihi</th>
+                    <th></th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Rows)
+                {
+                    <tr>
+                        @if (Model.OnlyCompleted)
+                        {
+                            <td><input type="checkbox" name="ids" value="@r.Id" class="form-check-input" /></td>
+                        }
+                        <td>@r.StudentNo</td>
+                        <td>@r.StudentName</td>
+                        <td>@r.FileType</td>
+                        <td><span class="badge @StatusDisplay.BadgeClass(r.Status)">@StatusDisplay.Label(r.Status)</span></td>
+                        <td>@r.UploadedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td><a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@r.Id">İncele</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        @if (Model.OnlyCompleted)
+        {
+            <div class="mb-3">
+                <button type="submit" class="btn btn-success">Seçilenlerden Ek-17 oluştur (.xlsx)</button>
+                <span class="text-muted small ms-2">En fazla 17 belge seçilebilir.</span>
+            </div>
+        }
+    </form>
 
     @if (Model.TotalPages > 1)
     {
@@ -104,4 +120,15 @@ else
             </ul>
         </nav>
     }
+}
+
+@section Scripts {
+    <script>
+        var all = document.getElementById('selectAll');
+        if (all) {
+            all.addEventListener('change', function () {
+                document.querySelectorAll('input[name="ids"]').forEach(function (c) { c.checked = all.checked; });
+            });
+        }
+    </script>
 }

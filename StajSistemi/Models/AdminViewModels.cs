@@ -35,6 +35,7 @@ public class ComparisonRow
     public string Dataset { get; set; } = "";
     public bool Mismatch { get; set; }
 }
+public record DocumentFieldRow(string Label, string Entered, string Extracted);
 
 public class AdminDetailsViewModel
 {
