@@ -10,6 +10,9 @@ public class InternshipDaysViewModel
     public DateTime? RangeStart { get; set; }
     public DateTime? RangeEnd { get; set; }
 
+    // Resmi tatiller düşülmüş hesaplanan staj günü sayısı
+    public int? CalculatedDays { get; set; }
+
     public string? Error { get; set; }
     public bool Saved { get; set; }
 }
