@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using StajSistemi.Data;
 using StajSistemi.Domain.Entities;
 using StajSistemi.Domain.Enums;
+using StajSistemi.Domain.Interfaces;
 using StajSistemi.Models;
 using StajSistemi.Services;
 using StajSistemi.Services.Documents;
@@ -19,12 +20,15 @@ public class DocumentsController : Controller
     private readonly IDocumentService _documents;
     private readonly ICurrentUserService _currentUser;
     private readonly AppDbContext _db;
+    private readonly IInternshipDayCalculator _dayCalculator;
 
-    public DocumentsController(IDocumentService documents, ICurrentUserService currentUser, AppDbContext db)
+    public DocumentsController(IDocumentService documents, ICurrentUserService currentUser, AppDbContext db,
+        IInternshipDayCalculator dayCalculator)
     {
         _documents = documents;
         _currentUser = currentUser;
         _db = db;
+        _dayCalculator = dayCalculator;
     }
 
     [HttpGet]
@@ -145,6 +149,7 @@ public class DocumentsController : Controller
                 .ToList();
             model.RangeStart = existing.RangeStart;
             model.RangeEnd = existing.RangeEnd;
+            model.CalculatedDays = existing.CalculatedDays;
         }
 
         return View(model);
@@ -197,11 +202,13 @@ public class DocumentsController : Controller
         selection.WeekDays = weekDays;
         selection.RangeStart = model.RangeStart.Value;
         selection.RangeEnd = model.RangeEnd.Value;
-        // CalculatedDays Kişi 2'nin hesaplayıcısı gelince doldurulacak.
+        // Seçilen günlerden resmi tatiller düşülerek hesaplanır (Kişi 2'nin InternshipDaysRule'u bu değeri kullanır)
+        selection.CalculatedDays = _dayCalculator.Calculate(weekDays, selection.RangeStart, selection.RangeEnd);
 
         await _db.SaveChangesAsync();
 
         model.SelectedDays = days;
+        model.CalculatedDays = selection.CalculatedDays;
         model.Saved = true;
         return View(model);
     }

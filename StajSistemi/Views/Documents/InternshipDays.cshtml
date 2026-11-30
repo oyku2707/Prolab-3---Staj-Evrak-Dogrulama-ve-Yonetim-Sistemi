@@ -14,6 +14,12 @@
 {
     <div class="alert alert-success">Staj günleri kaydedildi.</div>
 }
+@if (Model.CalculatedDays != null)
+{
+    <div class="alert alert-info">
+        Hesaplanan staj günü sayısı (resmî tatiller düşülmüş): <strong>@Model.CalculatedDays</strong>
+    </div>
+}
 @if (!string.IsNullOrEmpty(Model.Error))
 {
     <div class="alert alert-danger">@Model.Error</div>
