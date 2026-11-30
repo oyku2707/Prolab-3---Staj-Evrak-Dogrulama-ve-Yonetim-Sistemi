@@ -62,6 +62,7 @@ builder.Services.AddScoped<IDocumentStatusService, DocumentStatusService>();
 builder.Services.AddScoped<IFileStorage, FileStorage>();
 builder.Services.AddScoped<IDocumentService, DocumentService>();
 builder.Services.AddScoped<IAdminDocumentService, AdminDocumentService>();
+builder.Services.AddScoped<IEk17Service, Ek17Service>();
 var app = builder.Build();
 
 await DbSeeder.SeedAdminAsync(app.Services);
