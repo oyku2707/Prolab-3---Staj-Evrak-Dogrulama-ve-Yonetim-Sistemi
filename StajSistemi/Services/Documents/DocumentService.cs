@@ -3,7 +3,6 @@ using StajSistemi.Data;
 using StajSistemi.Domain.Entities;
 using StajSistemi.Domain.Enums;
 using StajSistemi.Domain.Interfaces;
-using StajSistemi.Services.Documents;
 
 namespace StajSistemi.Services.Documents;
 
@@ -18,19 +17,23 @@ public class DocumentService : IDocumentService
     private readonly IFileStorage _storage;
     private readonly IDocumentStatusService _status;
     private readonly IValidationService _validation;
+    private readonly IInternshipDayCalculator _calculator;
 
     public DocumentService(AppDbContext db, IFileStorage storage,
-        IDocumentStatusService status, IValidationService validation)
+        IDocumentStatusService status, IValidationService validation,
+        IInternshipDayCalculator calculator)
     {
         _db = db;
         _storage = storage;
         _status = status;
         _validation = validation;
+        _calculator = calculator;
     }
 
-    public async Task<UploadResult> UploadAsync(int studentId, IFormFile? file, Ek16Data entered)
+    public async Task<UploadResult> UploadAsync(int studentId, IFormFile? file, Ek16Data entered,
+        InternshipDayInput? days = null)
     {
-        var error = CheckFile(file) ?? EntryChecks.Validate(entered);
+        var error = CheckFile(file) ?? EntryChecks.Validate(entered) ?? days?.Validate();
         if (error != null) return Fail(error);
 
         var path = await _storage.SaveAsync(file!);
@@ -47,11 +50,15 @@ public class DocumentService : IDocumentService
         _db.Documents.Add(document);
         await _db.SaveChangesAsync();
 
+        // Gün seçimi doğrulamadan ÖNCE kaydedilir (Kişi 2'nin kuralı seçimi okur).
+        await SaveSelectionAsync(document.Id, days);
+
         await RunValidationAsync(document);
         return new UploadResult { Success = true, DocumentId = document.Id };
     }
 
-    public async Task<UploadResult> ReuploadAsync(int documentId, int studentId, IFormFile? file, Ek16Data entered)
+    public async Task<UploadResult> ReuploadAsync(int documentId, int studentId, IFormFile? file, Ek16Data entered,
+        InternshipDayInput? days = null)
     {
         var document = await _db.Documents
             .Include(d => d.Results)
@@ -67,7 +74,7 @@ public class DocumentService : IDocumentService
         if (document.Status != DocumentStatus.HataliEksik)
             return Fail("Sadece Hatalı / Eksik belgeler yeniden yüklenebilir.");
 
-        var error = CheckFile(file) ?? EntryChecks.Validate(entered);
+        var error = CheckFile(file) ?? EntryChecks.Validate(entered) ?? days?.Validate();
         if (error != null) return Fail(error);
 
         _db.ValidationResults.RemoveRange(document.Results);
@@ -79,8 +86,32 @@ public class DocumentService : IDocumentService
         _status.Transition(document, DocumentStatus.Yuklendi);
         await _db.SaveChangesAsync();
 
+        await SaveSelectionAsync(document.Id, days);
+
         await RunValidationAsync(document);
         return new UploadResult { Success = true, DocumentId = document.Id };
+    }
+
+    // Gün seçimini kaydeder ve resmi tatilleri düşerek CalculatedDays'i hesaplar.
+    // Seçim boşsa mevcut kayıt (varsa) olduğu gibi kalır.
+    private async Task SaveSelectionAsync(int documentId, InternshipDayInput? days)
+    {
+        if (days == null || days.IsEmpty) return;
+
+        var selection = await _db.InternshipDaySelections
+            .FirstOrDefaultAsync(s => s.DocumentId == documentId);
+        if (selection == null)
+        {
+            selection = new InternshipDaySelection { DocumentId = documentId };
+            _db.InternshipDaySelections.Add(selection);
+        }
+
+        selection.WeekDays = days.WeekDaysString;
+        selection.RangeStart = days.Start!.Value;
+        selection.RangeEnd = days.End!.Value;
+        selection.CalculatedDays = _calculator.Calculate(selection.WeekDays, selection.RangeStart, selection.RangeEnd);
+
+        await _db.SaveChangesAsync();
     }
 
     // Yuklendi -> Inceleniyor -> doğrulama sonucu -> (Onaylandi ise) Tamamlandi
