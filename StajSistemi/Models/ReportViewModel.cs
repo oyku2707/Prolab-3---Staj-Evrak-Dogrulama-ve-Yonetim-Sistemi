@@ -13,4 +13,10 @@ public class ReportViewModel
     public List<ValidationResultRecord> Errors { get; set; } = new();
     public List<ValidationResultRecord> Warnings { get; set; } = new();
     public List<ValidationResultRecord> Passed { get; set; } = new();
+    // Staj günü bilgisi (seçim yapılmışsa dolu)
+    public string? SelectionWeekDays { get; set; }
+    public DateTime? SelectionStart { get; set; }
+    public DateTime? SelectionEnd { get; set; }
+    public int? CalculatedDays { get; set; }
+    public int? FormInternshipDays { get; set; }
 }

@@ -1,30 +1,31 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using StajSistemi.Data;
 using StajSistemi.Domain.Entities;
 using StajSistemi.Domain.Enums;
+using StajSistemi.Domain.Interfaces;
 using StajSistemi.Models;
 using StajSistemi.Services;
 using StajSistemi.Services.Documents;
-using Microsoft.AspNetCore.Authorization;
 
 namespace StajSistemi.Controllers;
 
 [Authorize(Roles = "ROLE_STUDENT,ROLE_ADMIN")]
 public class DocumentsController : Controller
 {
-    private static readonly string[] ValidDays =
-        { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" };
-
     private readonly IDocumentService _documents;
     private readonly ICurrentUserService _currentUser;
     private readonly AppDbContext _db;
+    private readonly IInternshipDayCalculator _calculator;
 
-    public DocumentsController(IDocumentService documents, ICurrentUserService currentUser, AppDbContext db)
+    public DocumentsController(IDocumentService documents, ICurrentUserService currentUser,
+        AppDbContext db, IInternshipDayCalculator calculator)
     {
         _documents = documents;
         _currentUser = currentUser;
         _db = db;
+        _calculator = calculator;
     }
 
     [HttpGet]
@@ -42,6 +43,18 @@ public class DocumentsController : Controller
 
             model.DocumentId = document.Id;
             model.Entered = document.EnteredData ?? new();
+
+            // Önceki gün seçimi varsa forma doldur.
+            var selection = await _db.InternshipDaySelections
+                .FirstOrDefaultAsync(s => s.DocumentId == document.Id);
+            if (selection != null)
+            {
+                model.SelectedDays = selection.WeekDays
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .ToList();
+                model.RangeStart = selection.RangeStart;
+                model.RangeEnd = selection.RangeEnd;
+            }
         }
 
         return View(model);
@@ -54,9 +67,16 @@ public class DocumentsController : Controller
         if (_currentUser.UserId is not int studentId)
             return Unauthorized();
 
+        var days = new InternshipDayInput
+        {
+            Days = model.SelectedDays,
+            Start = model.RangeStart,
+            End = model.RangeEnd
+        };
+
         var result = model.DocumentId is int docId
-            ? await _documents.ReuploadAsync(docId, studentId, model.File, model.Entered)
-            : await _documents.UploadAsync(studentId, model.File, model.Entered);
+            ? await _documents.ReuploadAsync(docId, studentId, model.File, model.Entered, days)
+            : await _documents.UploadAsync(studentId, model.File, model.Entered, days);
 
         if (!result.Success)
         {
@@ -86,6 +106,9 @@ public class DocumentsController : Controller
             .Where(r => _currentUser.IsAdmin || r.RuleName != "Veri seti karşılaştırma")
             .ToList();
 
+        var selection = await _db.InternshipDaySelections
+            .FirstOrDefaultAsync(s => s.DocumentId == document.Id);
+
         var model = new ReportViewModel
         {
             DocumentId = document.Id,
@@ -94,7 +117,12 @@ public class DocumentsController : Controller
             Status = document.Status,
             Errors = results.Where(r => !r.IsValid && r.Severity == Severity.Error).ToList(),
             Warnings = results.Where(r => !r.IsValid && r.Severity == Severity.Warning).ToList(),
-            Passed = results.Where(r => r.IsValid).ToList()
+            Passed = results.Where(r => r.IsValid).ToList(),
+            SelectionWeekDays = selection?.WeekDays,
+            SelectionStart = selection?.RangeStart,
+            SelectionEnd = selection?.RangeEnd,
+            CalculatedDays = selection?.CalculatedDays,
+            FormInternshipDays = document.EnteredData?.InternshipDays
         };
 
         return View(model);
@@ -165,27 +193,19 @@ public class DocumentsController : Controller
             return View(model);
         }
 
-        // Sadece geçerli gün adları kabul edilir.
-        var days = model.SelectedDays.Where(d => ValidDays.Contains(d)).Distinct().ToList();
+        var input = new InternshipDayInput
+        {
+            Days = model.SelectedDays,
+            Start = model.RangeStart,
+            End = model.RangeEnd
+        };
 
-        if (days.Count == 0)
+        var error = input.IsEmpty ? "En az bir gün seçmeli ve tarihleri girmelisiniz." : input.Validate();
+        if (error != null)
         {
-            model.Error = "En az bir gün seçmelisiniz.";
+            model.Error = error;
             return View(model);
         }
-        if (model.RangeStart == null || model.RangeEnd == null)
-        {
-            model.Error = "Başlangıç ve bitiş tarihini girin.";
-            return View(model);
-        }
-        if (model.RangeEnd < model.RangeStart)
-        {
-            model.Error = "Bitiş tarihi başlangıç tarihinden önce olamaz.";
-            return View(model);
-        }
-
-        // Haftalık günleri sözleşmedeki biçimle sakla: Monday,Tuesday
-        var weekDays = string.Join(",", ValidDays.Where(days.Contains));
 
         var selection = await _db.InternshipDaySelections.FirstOrDefaultAsync(s => s.DocumentId == model.DocumentId);
         if (selection == null)
@@ -194,14 +214,14 @@ public class DocumentsController : Controller
             _db.InternshipDaySelections.Add(selection);
         }
 
-        selection.WeekDays = weekDays;
-        selection.RangeStart = model.RangeStart.Value;
-        selection.RangeEnd = model.RangeEnd.Value;
-        // CalculatedDays Kişi 2'nin hesaplayıcısı gelince doldurulacak.
+        selection.WeekDays = input.WeekDaysString;
+        selection.RangeStart = input.Start!.Value;
+        selection.RangeEnd = input.End!.Value;
+        selection.CalculatedDays = _calculator.Calculate(selection.WeekDays, selection.RangeStart, selection.RangeEnd);
 
         await _db.SaveChangesAsync();
 
-        model.SelectedDays = days;
+        model.SelectedDays = input.Days.Where(InternshipDayInput.ValidDays.Contains).Distinct().ToList();
         model.Saved = true;
         return View(model);
     }

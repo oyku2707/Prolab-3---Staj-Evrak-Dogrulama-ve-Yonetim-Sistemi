@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
@@ -6,7 +7,6 @@ using StajSistemi.Domain.Enums;
 using StajSistemi.Models;
 using StajSistemi.Services;
 using StajSistemi.Services.Documents;
-using Microsoft.AspNetCore.Authorization;
 
 namespace StajSistemi.Controllers;
 
@@ -14,20 +14,24 @@ namespace StajSistemi.Controllers;
 public class AdminController : Controller
 {
     private const int PageSize = 10;
+    private const int CompletedPageSize = 17; // Ek-17 şablonu en fazla 17 öğrenci alır
     private const string DatasetRule = "Veri seti karşılaştırma";
 
     private readonly AppDbContext _db;
     private readonly ICurrentUserService _currentUser;
     private readonly IAdminDocumentService _adminDocs;
+    private readonly IEk17Service _ek17;
 
-    public AdminController(AppDbContext db, ICurrentUserService currentUser, IAdminDocumentService adminDocs)
+    public AdminController(AppDbContext db, ICurrentUserService currentUser,
+        IAdminDocumentService adminDocs, IEk17Service ek17)
     {
         _db = db;
         _currentUser = currentUser;
         _adminDocs = adminDocs;
+        _ek17 = ek17;
     }
 
-    // Tek yerde rol kontrolü. Giriş gelince yerine [Authorize(Roles = "ROLE_ADMIN")] konacak.
+    // [Authorize]'a ek ikinci kontrol: rol yoksa 403.
     public override void OnActionExecuting(ActionExecutingContext context)
     {
         if (!_currentUser.IsAdmin)
@@ -35,20 +39,81 @@ public class AdminController : Controller
         base.OnActionExecuting(context);
     }
 
-    public IActionResult Index() => RedirectToAction("Documents");
+    // Özet sayfası: sayılar, son 7 gün, en sık başarısız kurallar, veri seti durumu.
+    public async Task<IActionResult> Index()
+    {
+        var counts = await _db.Documents
+            .GroupBy(d => d.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToListAsync();
+        var countMap = counts.ToDictionary(x => x.Status, x => x.Count);
+
+        var byStatus = Enum.GetValues<DocumentStatus>()
+            .Select(s => new StatusCount { Status = s, Count = countMap.GetValueOrDefault(s) })
+            .ToList();
+
+        var topRules = await _db.ValidationResults
+            .Where(r => !r.IsValid)
+            .GroupBy(r => r.RuleName)
+            .Select(g => new RuleCount { RuleName = g.Key, FailedCount = g.Count() })
+            .OrderByDescending(x => x.FailedCount)
+            .Take(5)
+            .ToListAsync();
+
+        var since = DateTime.Today.AddDays(-6);
+        var perDay = await _db.Documents
+            .Where(d => d.UploadedAt >= since)
+            .GroupBy(d => d.UploadedAt.Date)
+            .Select(g => new { Day = g.Key, Count = g.Count() })
+            .ToListAsync();
+        var dayMap = perDay.ToDictionary(x => x.Day.Date, x => x.Count);
+
+        var last7 = Enumerable.Range(0, 7)
+            .Select(i => since.AddDays(i))
+            .Select(day => new DayCount { Day = day, Count = dayMap.GetValueOrDefault(day.Date) })
+            .ToList();
+
+        var model = new AdminDashboardViewModel
+        {
+            TotalDocuments = byStatus.Sum(x => x.Count),
+            ByStatus = byStatus,
+            TopFailedRules = topRules,
+            Last7Days = last7,
+            ProfileCount = await _db.StudentProfiles.CountAsync(),
+            LinkedProfileCount = await _db.StudentProfiles.CountAsync(p => p.StudentId != null)
+        };
+        return View(model);
+    }
 
     public async Task<IActionResult> Documents(
-        DocumentStatus? status, string? q, DateTime? dateFrom, DateTime? dateTo, int page = 1)
+        DocumentStatus? status, string? q, string? rule, DateTime? dateFrom, DateTime? dateTo, int page = 1)
     {
-        var model = await BuildListAsync(status, q, dateFrom, dateTo, page, false);
+        var model = await BuildListAsync(status, q, rule, dateFrom, dateTo, page, false);
         return View(model);
     }
 
     public async Task<IActionResult> Completed(
         string? q, DateTime? dateFrom, DateTime? dateTo, int page = 1)
     {
-        var model = await BuildListAsync(DocumentStatus.Tamamlandi, q, dateFrom, dateTo, page, true);
+        var model = await BuildListAsync(DocumentStatus.Tamamlandi, q, null, dateFrom, dateTo, page, true);
         return View("Documents", model);
+    }
+
+    // Seçilen Tamamlandı belgelerden Ek-17 (.xlsx) üretir ve indirir.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Ek17(int[] ids)
+    {
+        var result = await _ek17.GenerateAsync(ids, User.Identity?.Name ?? "");
+        if (!result.Success)
+        {
+            TempData["Error"] = result.Error;
+            return RedirectToAction("Completed");
+        }
+
+        return File(result.Content!,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            result.FileName);
     }
 
     public async Task<IActionResult> Details(int id)
@@ -128,7 +193,20 @@ public class AdminController : Controller
             return View(model);
         }
 
-        TempData["Message"] = "Belge güncellendi.";
+        TempData["Message"] = "Belge güncellendi. Sonuçları yenilemek için Yeniden doğrula'ya basın.";
+        return RedirectToAction("Details", new { id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Revalidate(int id)
+    {
+        var result = await _adminDocs.RevalidateAsync(id);
+        if (result.Success)
+            TempData["Message"] = "Belge yeniden doğrulandı, sonuçlar ve statü güncellendi.";
+        else
+            TempData["Error"] = result.Error;
+
         return RedirectToAction("Details", new { id });
     }
 
@@ -142,8 +220,10 @@ public class AdminController : Controller
     }
 
     private async Task<AdminListViewModel> BuildListAsync(
-        DocumentStatus? status, string? q, DateTime? dateFrom, DateTime? dateTo, int page, bool onlyCompleted)
+        DocumentStatus? status, string? q, string? rule,
+        DateTime? dateFrom, DateTime? dateTo, int page, bool onlyCompleted)
     {
+        var pageSize = onlyCompleted ? CompletedPageSize : PageSize;
         var query = _db.Documents.AsQueryable();
 
         if (status != null)
@@ -157,6 +237,10 @@ public class AdminController : Controller
                 d.EnteredData.StudentFullName!.Contains(term));
         }
 
+        // Hata türü: seçilen kuraldan başarısız sonucu olan belgeler.
+        if (!string.IsNullOrWhiteSpace(rule))
+            query = query.Where(d => d.Results.Any(r => !r.IsValid && r.RuleName == rule));
+
         if (dateFrom != null)
         {
             var from = dateFrom.Value.Date;
@@ -169,13 +253,13 @@ public class AdminController : Controller
         }
 
         var total = await query.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)PageSize));
+        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
         page = Math.Clamp(page, 1, totalPages);
 
         var rows = await query
             .OrderByDescending(d => d.UploadedAt)
-            .Skip((page - 1) * PageSize)
-            .Take(PageSize)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(d => new AdminDocumentRow
             {
                 Id = d.Id,
@@ -187,11 +271,20 @@ public class AdminController : Controller
             })
             .ToListAsync();
 
+        var ruleOptions = await _db.ValidationResults
+            .Where(r => !r.IsValid)
+            .Select(r => r.RuleName)
+            .Distinct()
+            .OrderBy(n => n)
+            .ToListAsync();
+
         return new AdminListViewModel
         {
             Rows = rows,
             Status = status,
             Q = q,
+            Rule = rule,
+            RuleOptions = ruleOptions,
             DateFrom = dateFrom,
             DateTo = dateTo,
             Page = page,
