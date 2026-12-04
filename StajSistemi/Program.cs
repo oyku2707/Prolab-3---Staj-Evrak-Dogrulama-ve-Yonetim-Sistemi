@@ -9,10 +9,6 @@ using StajSistemi.Services.Extractors;
 using StajSistemi.Services.Documents;
 using StajSistemi.Services.Holidays;
 
-
-
-
-
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -50,6 +46,10 @@ builder.Services.AddScoped<IValidationRule, EmailRule>();
 builder.Services.AddScoped<IValidationRule, EngineerCountRule>();
 builder.Services.AddScoped<IValidationRule, FormVsDocumentRule>();
 builder.Services.AddScoped<IValidationRule, ProfileMatchRule>();
+builder.Services.AddScoped<IValidationRule, AcademicYearRule>();
+builder.Services.AddScoped<IValidationRule, SubmissionDateRule>();
+builder.Services.AddScoped<IValidationRule, AddressRule>();
+builder.Services.AddScoped<IValidationRule, ApprovalSectionRule>();
 builder.Services.AddScoped<IDocumentFieldExtractor, DocFieldExtractor>();
 builder.Services.AddScoped<IDocumentFieldExtractor, DocxFieldExtractor>();
 builder.Services.AddScoped<IDocumentFieldExtractor, JpegFieldExtractor>();
