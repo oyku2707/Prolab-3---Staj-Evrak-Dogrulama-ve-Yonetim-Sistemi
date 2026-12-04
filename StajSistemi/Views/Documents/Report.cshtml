@@ -25,6 +25,17 @@
     </div>
 </div>
 
+@{
+    var readFailure = Model.Errors.FirstOrDefault(e => e.RuleName == "Belge okuma");
+}
+@if (readFailure != null)
+{
+    <div class="alert alert-danger">
+        <strong>Belge otomatik okunamadı.</strong> @readFailure.Message
+        <br /><small>Bu yüzden formdaki bilgi belgeyle karşılaştırılamadı. Belgeyi farklı bir biçimde (örneğin .docx) yüklemeyi deneyin.</small>
+    </div>
+}
+
 <div class="row mb-3 text-center">
     <div class="col"><div class="alert alert-success mb-0">Geçen kontrol: <strong>@Model.Passed.Count</strong></div></div>
     <div class="col"><div class="alert alert-danger mb-0">Hata: <strong>@Model.Errors.Count</strong></div></div>
@@ -112,7 +123,7 @@ else if (Model.Status == DocumentStatus.Tamamlandi)
 {
     <div class="alert alert-secondary">Bu belge tamamlandı, değiştirilemez.</div>
 }
-
+<a class="btn btn-outline-dark" asp-controller="Files" asp-action="Download" asp-route-id="@Model.DocumentId">Yüklenen belgeyi indir</a>
 <a class="btn btn-outline-primary" asp-action="InternshipDays" asp-route-id="@Model.DocumentId">Staj günlerini seç</a>
 <a class="btn btn-outline-primary" asp-action="GoogleForm" asp-route-id="@Model.DocumentId">Google Form URL gir</a>
 <a class="btn btn-outline-secondary" asp-controller="Student" asp-action="Index">Belgelerime dön</a>

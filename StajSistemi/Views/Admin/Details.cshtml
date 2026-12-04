@@ -107,6 +107,7 @@
 <div class="d-flex flex-wrap gap-2 align-items-center">
     <a class="btn btn-outline-secondary" asp-action="Documents">Listeye dön</a>
     <a class="btn btn-warning" asp-action="Edit" asp-route-id="@Model.DocumentId">Düzenle</a>
+    <a class="btn btn-outline-dark" asp-controller="Files" asp-action="Download" asp-route-id="@Model.DocumentId">Yüklenen belgeyi indir</a>
     <form asp-action="Revalidate" asp-route-id="@Model.DocumentId" method="post" class="d-inline">
         <button type="submit" class="btn btn-primary">Yeniden doğrula</button>
     </form>
