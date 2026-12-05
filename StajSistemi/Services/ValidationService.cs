@@ -75,12 +75,21 @@ public class ValidationService : IValidationService
             var profile = await _db.StudentProfiles
                 .FirstOrDefaultAsync(p => p.StudentId == document.StudentId);
 
+            // Öğrencinin yükleme formunda seçtiği staj günleri (yoksa null).
+            var selection = await _db.InternshipDaySelections
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s => s.DocumentId == document.Id);
+
             var context = new ValidationContext
             {
                 Data = document.ExtractedData ?? new Ek16Data(),
                 Entered = document.EnteredData,
                 Profile = profile,
-                SubmissionDate = document.UploadedAt
+                SubmissionDate = document.UploadedAt,
+                SelectedWeekDays = selection is null ? new List<DayOfWeek>() : ParseWeekDays(selection.WeekDays),
+                SelectedRangeStart = selection?.RangeStart,
+                SelectedRangeEnd = selection?.RangeEnd,
+                CalculatedDays = selection?.CalculatedDays
             };
 
             results.AddRange(RunRules(context));
@@ -107,6 +116,16 @@ public class ValidationService : IValidationService
         var hasError = results.Any(r => !r.IsValid && r.Severity == Severity.Error);
         return hasError ? DocumentStatus.HataliEksik : DocumentStatus.Onaylandi;
     }
+
+    // Veritabanındaki "Monday,Tuesday" biçimini DayOfWeek listesine çevirir; tanınmayan parçalar atlanır.
+    private static List<DayOfWeek> ParseWeekDays(string weekDays) =>
+        weekDays
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(part => Enum.TryParse<DayOfWeek>(part, ignoreCase: true, out var day) ? (DayOfWeek?)day : null)
+            .Where(day => day.HasValue)
+            .Select(day => day!.Value)
+            .Distinct()
+            .ToList();
 
     private static ValidationResult ReadFailure(string message) => new()
     {

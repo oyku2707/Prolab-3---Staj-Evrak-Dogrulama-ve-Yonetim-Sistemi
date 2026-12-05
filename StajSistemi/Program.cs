@@ -50,6 +50,7 @@ builder.Services.AddScoped<IValidationRule, AcademicYearRule>();
 builder.Services.AddScoped<IValidationRule, SubmissionDateRule>();
 builder.Services.AddScoped<IValidationRule, AddressRule>();
 builder.Services.AddScoped<IValidationRule, ApprovalSectionRule>();
+builder.Services.AddScoped<IValidationRule, InternshipDaysRule>();
 builder.Services.AddScoped<IDocumentFieldExtractor, DocFieldExtractor>();
 builder.Services.AddScoped<IDocumentFieldExtractor, DocxFieldExtractor>();
 builder.Services.AddScoped<IDocumentFieldExtractor, JpegFieldExtractor>();
