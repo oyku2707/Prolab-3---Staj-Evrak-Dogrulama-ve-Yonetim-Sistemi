@@ -16,6 +16,8 @@ namespace StajSistemi.Services.Extractors;
 //      sütun başlangıçlarını belgeden öğrenerek ölçeği ve kaymayı düzeltir.
 //   3) FormReader, PdfFieldExtractor ile aynı satır/sütun mantığıyla alanları okur. OCR sonucu gürültülü
 //      olduğundan etiketler bulanık eşleştirilir ve değerler en uygun etikete bütün olarak atanır.
+//   4) ImageMarkDetector, işveren imza/kaşe alanı ile öğrenci ve danışman onay kutularını görselin piksellerinden
+//      inceler (OCR imzayı göremez). Sonuç EmployerHasSignature/Stamp ve Student/AdvisorApprovalFilled bayraklarına yazılır.
 public sealed class ImageFieldExtractor : IDocumentFieldExtractor
 {
     private readonly IOcrClient _ocr;
@@ -35,7 +37,6 @@ public sealed class ImageFieldExtractor : IDocumentFieldExtractor
     public Ek16Data Extract(string filePath) => Read(filePath).Data;
 
     // Alanların yanında satır konumlarını ve görüntü dönüşümünü de verir.
-    // İmza/kaşe/onay tespiti bu bilgileri kullanacak.
     internal ImageReadResult Read(string filePath)
     {
         var ocr = _ocr.Recognize(filePath);
@@ -46,14 +47,52 @@ public sealed class ImageFieldExtractor : IDocumentFieldExtractor
         var form = FormReader.Read(layout.Words)
             ?? throw new InvalidDataException("Görsel okundu ancak Ek-16 şablonu tanınamadı.");
 
-        // TODO(Öykü): EmployerHasSignature, EmployerHasStamp, StudentApprovalFilled, AdvisorApprovalFilled
-        // bu aşamada false kalır; görselde imza/kaşe/onay tespiti bir sonraki adımda eklenecek.
+        ReadMarks(filePath, ocr, layout, form);
 
         _logger.LogInformation(
             "Görsel okundu: {File}, kelime {Count}, eğim {Theta:F2} derece, ölçek {Scale:F3}, kalibrasyon {Calibrated}",
             filePath, ocr.Words.Count, layout.ThetaRadians * 180 / Math.PI, layout.Scale, layout.Calibrated);
 
         return new ImageReadResult(form.Data, form.YEmployer, form.YEnd, layout, ocr);
+    }
+
+    // İşveren imza/kaşe alanı ile öğrenci ve danışman onay kutularının doluluğunu görselin piksellerinden okur.
+    // Hata olursa bayraklar false kalır; asıl alanların okunması bozulmaz.
+    private void ReadMarks(string filePath, OcrResult ocr, PageLayout layout, FormRead form)
+    {
+        try
+        {
+            using var pixels = PixelImage.Load(filePath, ocr.Width, ocr.Height);
+            if (pixels is null)
+            {
+                _logger.LogWarning(
+                    "Görsel boyutu OCR sonucuyla uyuşmadığı için imza/onay tespiti atlandı: {File}", filePath);
+                return;
+            }
+
+            var marks = ImageMarkDetector.Detect(pixels, ocr, layout, form.YEmployer, form.YEnd);
+            if (marks is null)
+            {
+                _logger.LogWarning(
+                    "\"ÖĞRENCİNİN ONAYI\" satırı bulunamadığı için imza/onay tespiti atlandı: {File}", filePath);
+                return;
+            }
+
+            var m = marks.Value;
+            // PDF okuyucusuyla aynı kabul: işveren kutusunda mürekkep varsa hem imza hem kaşe var sayılır.
+            form.Data.EmployerHasSignature = m.EmployerMark;
+            form.Data.EmployerHasStamp = m.EmployerMark;
+            form.Data.StudentApprovalFilled = m.StudentFilled;
+            form.Data.AdvisorApprovalFilled = m.AdvisorFilled;
+
+            _logger.LogInformation(
+                "İmza/onay tespiti: işveren alanı {Employer:F1} pt², öğrenci onayı {Student:F1} pt², danışman onayı {Advisor:F1} pt² (öğrenci -1 ise bölge bulunamadı)",
+                m.EmployerArea, m.StudentArea, m.AdvisorArea);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "İmza/onay tespiti yapılamadı, bayraklar false bırakıldı: {File}", filePath);
+        }
     }
 }
 
