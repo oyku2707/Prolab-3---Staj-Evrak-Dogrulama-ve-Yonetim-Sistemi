@@ -8,6 +8,7 @@ using StajSistemi.Domain.Interfaces;
 using StajSistemi.Models;
 using StajSistemi.Services;
 using StajSistemi.Services.Documents;
+using StajSistemi.Services.GoogleForms;
 
 namespace StajSistemi.Controllers;
 
@@ -18,14 +19,16 @@ public class DocumentsController : Controller
     private readonly ICurrentUserService _currentUser;
     private readonly AppDbContext _db;
     private readonly IInternshipDayCalculator _calculator;
+    private readonly IGoogleFormService _googleForm;
 
     public DocumentsController(IDocumentService documents, ICurrentUserService currentUser,
-        AppDbContext db, IInternshipDayCalculator calculator)
+        AppDbContext db, IInternshipDayCalculator calculator, IGoogleFormService googleForm)
     {
         _documents = documents;
         _currentUser = currentUser;
         _db = db;
         _calculator = calculator;
+        _googleForm = googleForm;
     }
 
     [HttpGet]
@@ -135,7 +138,7 @@ public class DocumentsController : Controller
         if (document == null || document.StudentId != _currentUser.UserId)
             return NotFound();
 
-        return View(new GoogleFormViewModel { DocumentId = id, Url = document.GoogleFormUrl });
+        return View(BuildGoogleFormModel(document));
     }
 
     [HttpPost]
@@ -151,16 +154,53 @@ public class DocumentsController : Controller
                  && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
                  && (uri.Host == "docs.google.com" || uri.Host == "forms.gle");
 
-        model.Valid = ok;
-        model.Error = ok ? null : "Geçersiz adres. Lütfen bir Google Form bağlantısı girin (docs.google.com veya forms.gle).";
-        if (ok)
+        if (!ok)
         {
-            // Tamamlandı kilidi bunu engellemez: adres belgenin içeriği değil, teslim bilgisidir.
+            var invalid = BuildGoogleFormModel(document);
+            invalid.Url = model.Url;
+            invalid.Error = "Geçersiz adres. Lütfen bir Google Form bağlantısı girin (docs.google.com veya forms.gle).";
+            return View(invalid);
+        }
+
+        // Tamamlandı kilidi bunu engellemez: adres belgenin içeriği değil, teslim bilgisidir.
+        if (document.GoogleFormUrl != url)
+        {
             document.GoogleFormUrl = url;
+            document.GoogleFormSubmittedAt = null;
+            document.GoogleFormError = null;
             await _db.SaveChangesAsync();
         }
-        return View(model);
+
+        // Belge zaten Tamamlandı ise bilgiler hemen gönderilir.
+        await _googleForm.TrySubmitAsync(document);
+
+        var result = BuildGoogleFormModel(document);
+        result.Valid = true;
+        return View(result);
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SendGoogleForm(int id)
+    {
+        var document = await _db.Documents.FirstOrDefaultAsync(d => d.Id == id);
+        if (document == null || document.StudentId != _currentUser.UserId)
+            return NotFound();
+
+        document.GoogleFormError = null;
+        await _googleForm.TrySubmitAsync(document);
+
+        return RedirectToAction("GoogleForm", new { id });
+    }
+
+    private static GoogleFormViewModel BuildGoogleFormModel(Document document) => new()
+    {
+        DocumentId = document.Id,
+        Url = document.GoogleFormUrl,
+        SubmittedAt = document.GoogleFormSubmittedAt,
+        SubmitError = document.GoogleFormError,
+        IsCompleted = document.Status == DocumentStatus.Tamamlandi
+    };
 
     [HttpGet]
     public async Task<IActionResult> InternshipDays(int id)

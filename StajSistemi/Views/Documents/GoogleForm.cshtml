@@ -14,11 +14,41 @@
     <input type="hidden" asp-for="DocumentId" />
     <div class="mb-3">
         <label asp-for="Url" class="form-label">Google Form URL</label>
-        <input asp-for="Url" class="form-control" placeholder="https://docs.google.com/forms/..." />
+        <input asp-for="Url" class="form-control" placeholder="https://docs.google.com/forms/d/e/.../viewform" />
+        <div class="form-text">Formun "Gönder" ekranındaki bağlantıyı girin. Form herkese açık olmalı, giriş gerektirmemeli.</div>
     </div>
     <button type="submit" class="btn btn-primary">Kaydet</button>
     <a class="btn btn-outline-secondary" asp-action="Report" asp-route-id="@Model.DocumentId">Rapora dön</a>
 </form>
+
+<hr />
+<h5>Form gönderimi</h5>
+@if (Model.SubmittedAt != null)
+{
+    <div class="alert alert-success">
+        Belge bilgileri forma gönderildi (@Model.SubmittedAt.Value.ToString("dd.MM.yyyy HH:mm")).
+    </div>
+}
+else if (!Model.IsCompleted)
+{
+    <div class="alert alert-secondary">
+        Belge Tamamlandı statüsüne geçtiğinde bilgiler bu forma otomatik gönderilecek.
+    </div>
+}
+else
+{
+    @if (!string.IsNullOrEmpty(Model.SubmitError))
+    {
+        <div class="alert alert-danger">@Model.SubmitError</div>
+    }
+    else if (string.IsNullOrEmpty(Model.Url))
+    {
+        <div class="alert alert-warning">Göndermek için önce form bağlantısını kaydedin.</div>
+    }
+    <form asp-action="SendGoogleForm" asp-route-id="@Model.DocumentId" method="post">
+        <button type="submit" class="btn btn-success" disabled="@string.IsNullOrEmpty(Model.Url)">Şimdi gönder / Yeniden gönder</button>
+    </form>
+}
 
 <div class="modal fade" id="urlModal" tabindex="-1">
     <div class="modal-dialog">

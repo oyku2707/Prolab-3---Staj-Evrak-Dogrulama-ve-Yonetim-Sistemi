@@ -9,6 +9,7 @@ using StajSistemi.Services.Extractors;
 using StajSistemi.Services.Ocr;
 using StajSistemi.Services.Documents;
 using StajSistemi.Services.Holidays;
+using StajSistemi.Services.GoogleForms;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -72,6 +73,9 @@ builder.Services.AddScoped<IFileStorage, FileStorage>();
 builder.Services.AddScoped<IDocumentService, DocumentService>();
 builder.Services.AddScoped<IAdminDocumentService, AdminDocumentService>();
 builder.Services.AddScoped<IEk17Service, Ek17Service>();
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<IGoogleFormSubmitter, GoogleFormSubmitter>();
+builder.Services.AddScoped<IGoogleFormService, GoogleFormService>();
 var app = builder.Build();
 
 await DbSeeder.SeedAdminAsync(app.Services);

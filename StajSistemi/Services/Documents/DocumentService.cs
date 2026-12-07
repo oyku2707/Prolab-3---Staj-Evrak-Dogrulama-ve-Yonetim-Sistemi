@@ -3,6 +3,7 @@ using StajSistemi.Data;
 using StajSistemi.Domain.Entities;
 using StajSistemi.Domain.Enums;
 using StajSistemi.Domain.Interfaces;
+using StajSistemi.Services.GoogleForms;
 
 namespace StajSistemi.Services.Documents;
 
@@ -18,16 +19,18 @@ public class DocumentService : IDocumentService
     private readonly IDocumentStatusService _status;
     private readonly IValidationService _validation;
     private readonly IInternshipDayCalculator _calculator;
+    private readonly IGoogleFormService _googleForm;
 
     public DocumentService(AppDbContext db, IFileStorage storage,
         IDocumentStatusService status, IValidationService validation,
-        IInternshipDayCalculator calculator)
+        IInternshipDayCalculator calculator, IGoogleFormService googleForm)
     {
         _db = db;
         _storage = storage;
         _status = status;
         _validation = validation;
         _calculator = calculator;
+        _googleForm = googleForm;
     }
 
     public async Task<UploadResult> UploadAsync(int studentId, IFormFile? file, Ek16Data entered,
@@ -138,6 +141,9 @@ public class DocumentService : IDocumentService
             _status.Transition(document, DocumentStatus.Tamamlandi);
 
         await _db.SaveChangesAsync();
+        // Belge Tamamlandı olduysa ve form adresi kayıtlıysa bilgiler Google Form'a gönderilir.
+        if (document.Status == DocumentStatus.Tamamlandi)
+            await _googleForm.TrySubmitAsync(document);
     }
 
     private static string? CheckFile(IFormFile? file)
