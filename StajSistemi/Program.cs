@@ -6,6 +6,7 @@ using StajSistemi.Services.Dataset;
 using StajSistemi.Domain.Interfaces;
 using StajSistemi.Validation.Rules;
 using StajSistemi.Services.Extractors;
+using StajSistemi.Services.Ocr;
 using StajSistemi.Services.Documents;
 using StajSistemi.Services.Holidays;
 
@@ -53,7 +54,13 @@ builder.Services.AddScoped<IValidationRule, ApprovalSectionRule>();
 builder.Services.AddScoped<IValidationRule, InternshipDaysRule>();
 builder.Services.AddScoped<IDocumentFieldExtractor, DocFieldExtractor>();
 builder.Services.AddScoped<IDocumentFieldExtractor, DocxFieldExtractor>();
-builder.Services.AddScoped<IDocumentFieldExtractor, JpegFieldExtractor>();
+// OCR: Google Vision, sonuçları diske saklayan CachingOcrClient ile sarılı (Uploads/ocr-cache; Uploads zaten git'te yok sayılıyor).
+builder.Services.AddSingleton<GoogleVisionOcrClient>();
+builder.Services.AddSingleton<IOcrClient>(sp => new CachingOcrClient(
+    sp.GetRequiredService<GoogleVisionOcrClient>(),
+    Path.Combine(builder.Environment.ContentRootPath, "Uploads", "ocr-cache"),
+    sp.GetRequiredService<ILogger<CachingOcrClient>>()));
+builder.Services.AddScoped<IDocumentFieldExtractor, ImageFieldExtractor>();
 builder.Services.AddScoped<IDocumentFieldExtractor, PdfFieldExtractor>();
 builder.Services.AddScoped<IValidationService, ValidationService>();
 
