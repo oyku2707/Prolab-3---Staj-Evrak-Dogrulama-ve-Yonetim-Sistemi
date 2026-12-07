@@ -20,6 +20,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<IDatasetReader, CsvDatasetReader>();
 builder.Services.AddScoped<DatasetImportService>();
+builder.Services.AddSingleton<LastImportStore>();
 builder.Services.AddScoped<IHolidayProvider, HolidayProvider>();
 builder.Services.AddScoped<IInternshipDayCalculator, InternshipDayCalculator>();
 builder.Services.AddScoped<HolidayImportService>();
