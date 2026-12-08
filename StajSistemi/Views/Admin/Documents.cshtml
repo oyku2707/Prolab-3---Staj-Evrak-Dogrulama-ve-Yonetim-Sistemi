@@ -51,6 +51,10 @@
     <div class="col-md-2">
         <button class="btn btn-primary" type="submit">Filtrele</button>
         <a class="btn btn-outline-secondary" asp-action="@pageAction">Temizle</a>
+                <a class="btn btn-outline-success" asp-controller="Reports" asp-action="Excel"
+           asp-route-status="@Model.Status" asp-route-q="@Model.Q" asp-route-rule="@Model.Rule"
+           asp-route-dateFrom="@Model.DateFrom?.ToString("yyyy-MM-dd")"
+           asp-route-dateTo="@Model.DateTo?.ToString("yyyy-MM-dd")">Raporu indir (Excel)</a>
     </div>
 </form>
 
