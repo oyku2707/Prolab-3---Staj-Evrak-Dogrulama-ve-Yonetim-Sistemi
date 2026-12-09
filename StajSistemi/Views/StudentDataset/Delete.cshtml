@@ -1,0 +1,25 @@
+﻿@model StajSistemi.Models.StudentProfileDeleteViewModel
+@{
+    ViewData["Title"] = "Öğrenciyi Sil";
+}
+
+<h2 class="mb-3">Veri setinden sil</h2>
+
+<p><strong>@Model.StudentNo</strong> - @Model.FullName kaydı veri setinden silinecek.</p>
+
+@if (Model.LinkedUserName != null)
+{
+    <div class="alert alert-danger">
+        <strong>Dikkat:</strong> Bu profil <strong>@Model.LinkedUserName</strong> hesabına bağlı.
+        Silersen hesap silinmez ama profil bağlantısı kopar; bu öğrencinin belgeleri artık veri setiyle karşılaştırılamaz.
+    </div>
+}
+else
+{
+    <div class="alert alert-info">Bu profil herhangi bir hesaba bağlı değil.</div>
+}
+
+<form asp-action="DeleteConfirmed" asp-route-id="@Model.Id" method="post">
+    <button type="submit" class="btn btn-danger">Evet, sil</button>
+    <a class="btn btn-link" asp-action="Index">Vazgeç</a>
+</form>

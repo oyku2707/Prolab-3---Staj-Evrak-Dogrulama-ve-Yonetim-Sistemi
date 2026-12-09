@@ -1,0 +1,108 @@
+﻿@model StajSistemi.Models.StudentDatasetIndexViewModel
+@{
+    ViewData["Title"] = "Veri Seti Yönetimi";
+}
+
+<h2 class="mb-3">Veri Seti Yönetimi</h2>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+@* Son yüklemenin özeti *@
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="card-title">Son yükleme</h5>
+        @if (Model.LastImport == null)
+        {
+            <p class="text-muted mb-0">Uygulama başladığından beri veri seti yüklenmedi.</p>
+        }
+        else if (!string.IsNullOrEmpty(Model.LastImport.Error))
+        {
+            <p class="mb-0 text-danger">
+                @Model.LastImport.FileName - @Model.LastImport.AtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm"):
+                @Model.LastImport.Error
+            </p>
+        }
+        else
+        {
+            <p class="mb-2">
+                <strong>@Model.LastImport.FileName</strong> -
+                @Model.LastImport.AtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm") :
+                <strong>@Model.LastImport.Added</strong> eklendi,
+                <strong>@Model.LastImport.Updated</strong> güncellendi,
+                <strong>@Model.LastImport.Rejected.Count</strong> reddedildi.
+            </p>
+            @if (Model.LastImport.Rejected.Count > 0)
+            {
+                <table class="table table-sm table-bordered mb-0">
+                    <thead><tr><th>Satır</th><th>Neden</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.LastImport.Rejected)
+                        {
+                            <tr><td>@r.LineNumber</td><td>@r.Reason</td></tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        }
+        <a class="btn btn-sm btn-outline-primary mt-3" href="/Dataset/Upload">Yeni veri seti yükle</a>
+    </div>
+</div>
+
+@* Arama *@
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto">
+        <input type="text" name="q" value="@Model.Query" class="form-control" placeholder="Ad, numara veya bölüm ara" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-secondary">Ara</button>
+        @if (!string.IsNullOrEmpty(Model.Query))
+        {
+            <a class="btn btn-link" asp-action="Index">Temizle</a>
+        }
+    </div>
+</form>
+
+<p class="text-muted">@Model.Profiles.Count öğrenci listeleniyor.</p>
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Öğrenci no</th>
+            <th>Ad soyad</th>
+            <th>Bölüm</th>
+            <th>Telefon</th>
+            <th>E-posta</th>
+            <th>Hesap</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var p in Model.Profiles)
+        {
+            <tr>
+                <td>@p.StudentNo</td>
+                <td>@p.FullName</td>
+                <td>@p.Department</td>
+                <td>@p.Phone</td>
+                <td>@p.Email</td>
+                <td>
+                    @if (p.StudentId != null)
+                    {
+                        <span class="badge bg-success">Bağlı</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Hesap yok</span>
+                    }
+                </td>
+                <td class="text-end">
+                    <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@p.Id">Düzenle</a>
+                    <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@p.Id">Sil</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

@@ -1,0 +1,72 @@
+﻿@model StajSistemi.Models.HolidaysViewModel
+@{
+    ViewData["Title"] = "Resmi Tatiller";
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+}
+
+<h2 class="mb-3">Resmi Tatiller</h2>
+<p>
+    Staj gün sayısı hesabında bu tarihler çıkarılır. CSV biçimi: ilk satır <code>Date,Name</code>,
+    sonraki satırlar <code>gg.aa.yyyy,Tatil adı</code> (UTF-8). Tarih tabloda zaten varsa adı güncellenir.
+</p>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success">@success</div>
+}
+
+<form asp-controller="Holidays" asp-action="Upload" method="post" enctype="multipart/form-data" class="mb-4">
+    <div asp-validation-summary="All" class="text-danger mb-2"></div>
+    <input type="file" name="file" accept=".csv" class="form-control mb-3" />
+    <button type="submit" class="btn btn-primary">Yükle</button>
+</form>
+
+@if (Model.Result != null)
+{
+    if (!string.IsNullOrEmpty(Model.Result.Error))
+    {
+        <div class="alert alert-danger">@Model.Result.Error</div>
+    }
+    else
+    {
+        <div class="alert alert-info">
+            <strong>@Model.Result.Added</strong> satır eklendi,
+            <strong>@Model.Result.Updated</strong> satır güncellendi,
+            <strong>@Model.Result.Rejected.Count</strong> satır reddedildi.
+        </div>
+
+        @if (Model.Result.Rejected.Count > 0)
+        {
+            <table class="table table-sm table-bordered">
+                <thead><tr><th>Satır</th><th>Neden</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.Result.Rejected)
+                    {
+                        <tr><td>@r.LineNumber</td><td>@r.Reason</td></tr>
+                    }
+                </tbody>
+            </table>
+        }
+    }
+}
+
+<h5 class="mt-4">Kayıtlı tatiller (@Model.Holidays.Count)</h5>
+<table class="table table-sm table-bordered">
+    <thead><tr><th>Tarih</th><th>Gün</th><th>Tatil adı</th><th></th></tr></thead>
+    <tbody>
+        @foreach (var h in Model.Holidays)
+        {
+            <tr>
+                <td>@h.Date.ToString("dd.MM.yyyy")</td>
+                <td>@h.Date.ToString("dddd", tr)</td>
+                <td>@h.Name</td>
+                <td class="text-end">
+                    <form asp-controller="Holidays" asp-action="Delete" asp-route-id="@h.Id" method="post"
+                          onsubmit="return confirm('Bu tatil silinsin mi?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
