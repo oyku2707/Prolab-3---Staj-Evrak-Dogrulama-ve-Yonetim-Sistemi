@@ -38,6 +38,15 @@ namespace StajSistemi.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<string>("GoogleFormError")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("GoogleFormSubmittedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("GoogleFormUrl")
+                        .HasColumnType("longtext");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 

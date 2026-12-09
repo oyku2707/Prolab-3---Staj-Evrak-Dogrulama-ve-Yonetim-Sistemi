@@ -135,7 +135,7 @@ public class DocumentsController : Controller
         if (document == null || document.StudentId != _currentUser.UserId)
             return NotFound();
 
-        return View(new GoogleFormViewModel { DocumentId = id });
+        return View(new GoogleFormViewModel { DocumentId = id, Url = document.GoogleFormUrl });
     }
 
     [HttpPost]
@@ -153,6 +153,12 @@ public class DocumentsController : Controller
 
         model.Valid = ok;
         model.Error = ok ? null : "Geçersiz adres. Lütfen bir Google Form bağlantısı girin (docs.google.com veya forms.gle).";
+        if (ok)
+        {
+            // Tamamlandı kilidi bunu engellemez: adres belgenin içeriği değil, teslim bilgisidir.
+            document.GoogleFormUrl = url;
+            await _db.SaveChangesAsync();
+        }
         return View(model);
     }
 
