@@ -48,5 +48,14 @@ public class AppDbContext : DbContext
             e.Property(r => r.Jti).HasMaxLength(64);
             e.HasIndex(r => r.Jti).IsUnique();
         });
+
+        // Kullanıcı adı ve e-posta: varchar + benzersiz indeks (aynı e-postayla ikinci kayıt veritabanı düzeyinde de reddedilir)
+        modelBuilder.Entity<User>(e =>
+        {
+            e.Property(u => u.UserName).HasMaxLength(50);
+            e.Property(u => u.Email).HasMaxLength(150);
+            e.HasIndex(u => u.UserName).IsUnique();
+            e.HasIndex(u => u.Email).IsUnique();
+        });
     }
 }
