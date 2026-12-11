@@ -75,7 +75,7 @@ namespace StajSistemi.Services
             email = email.Trim();
             studentNo = studentNo.Trim();
 
-            // 1. Kullanıcı adı / e-posta daha önce kullanılmış mı? (veritabanında unique indeks yok, kodda kontrol ediyoruz)
+            // 1. Kullanıcı adı / e-posta daha önce kullanılmış mı? (veritabanında da benzersiz indeks var, burada önce kontrol edip anlamlı mesaj veriyoruz)
             if (await _context.Users.AnyAsync(u => u.UserName == userName))
                 return new RegisterResult { Status = RegisterStatus.UserNameTaken };
 
@@ -98,7 +98,20 @@ namespace StajSistemi.Services
             student.SetPasswordHash(_passwordHasher.Hash(password));
 
             _context.Users.Add(student);
-            await _context.SaveChangesAsync(); // Id oluşsun
+            try
+            {
+                await _context.SaveChangesAsync(); // Id oluşsun
+            }
+            catch (DbUpdateException)
+            {
+                // Aynı anda iki kayıt gelirse benzersiz indeks ikincisini reddeder
+                _context.Entry(student).State = EntityState.Detached;
+                if (await _context.Users.AnyAsync(u => u.UserName == userName))
+                    return new RegisterResult { Status = RegisterStatus.UserNameTaken };
+                if (await _context.Users.AnyAsync(u => u.Email == email))
+                    return new RegisterResult { Status = RegisterStatus.EmailTaken };
+                throw;
+            }
 
             // 4. Profil varsa yeni kullanıcıya bağla
             bool linked = false;
