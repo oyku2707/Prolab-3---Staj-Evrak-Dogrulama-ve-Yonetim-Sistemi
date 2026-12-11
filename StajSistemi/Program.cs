@@ -19,6 +19,7 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<IPasswordHasher, BcryptPasswordHasher>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<JwtService>();
+builder.Services.AddScoped<TokenRevocationService>();
 builder.Services.AddScoped<IDatasetReader, CsvDatasetReader>();
 builder.Services.AddScoped<DatasetImportService>();
 builder.Services.AddSingleton<LastImportStore>();
@@ -34,6 +35,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.ExpireTimeSpan = TimeSpan.FromHours(4);
         options.SlidingExpiration = true;
         options.Cookie.HttpOnly = true;
+        options.Cookie.HttpOnly = true;
+        options.Events.OnValidatePrincipal = CookieSessionValidator.ValidateAsync;
     });
 builder.Services.AddAuthorization();
 
