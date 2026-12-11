@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using StajSistemi.DTOs;
 using StajSistemi.Models;
 using StajSistemi.Services;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 
 namespace StajSistemi.Controllers
@@ -12,10 +13,12 @@ namespace StajSistemi.Controllers
     public class AuthController : Controller
     {
         private readonly IAuthService _authService;
+        private readonly TokenRevocationService _revocation;
 
-        public AuthController(IAuthService authService)
+        public AuthController(IAuthService authService, TokenRevocationService revocation)
         {
             _authService = authService;
+            _revocation = revocation;
         }
 
         // GET: /Auth/Login
@@ -138,6 +141,11 @@ namespace StajSistemi.Controllers
         [ValidateAntiForgeryToken] // DÜZELTME: eklendi
         public async Task<IActionResult> Logout()
         {
+            // Çerezdeki JWT kimliğini (jti) iptal listesine yaz: çerez kopyalanmış olsa bile artık geçersiz
+            var jti = User.FindFirstValue(JwtRegisteredClaimNames.Jti);
+            if (!string.IsNullOrEmpty(jti))
+                await _revocation.RevokeAsync(jti);
+
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return RedirectToAction("Login");
         }

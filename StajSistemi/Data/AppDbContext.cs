@@ -18,6 +18,7 @@ public class AppDbContext : DbContext
     public DbSet<LoginAttempt> LoginAttempts => Set<LoginAttempt>();
     public DbSet<InternshipDaySelection> InternshipDaySelections => Set<InternshipDaySelection>();
     public DbSet<Holiday> Holidays => Set<Holiday>();
+    public DbSet<RevokedToken> RevokedTokens => Set<RevokedToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -38,7 +39,14 @@ public class AppDbContext : DbContext
         // Ek16Data ayrı tablo olmasın, Documents tablosunun sütunları olarak gömülsün
         modelBuilder.Entity<Document>()
             .OwnsOne(d => d.ExtractedData);
-         modelBuilder.Entity<Document>()
-            .OwnsOne(d => d.EnteredData);
+        modelBuilder.Entity<Document>()
+           .OwnsOne(d => d.EnteredData);
+
+        // jti benzersiz olmalı; MySQL'de indeks için uzunluk sınırı şart
+        modelBuilder.Entity<RevokedToken>(e =>
+        {
+            e.Property(r => r.Jti).HasMaxLength(64);
+            e.HasIndex(r => r.Jti).IsUnique();
+        });
     }
 }
