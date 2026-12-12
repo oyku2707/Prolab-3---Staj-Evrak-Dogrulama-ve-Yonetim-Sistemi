@@ -43,6 +43,9 @@ erDiagram
         string Status
         string ExtractedData_Ek16_alanlari "belgeden okunan, 35 sutun"
         string EnteredData_Ek16_alanlari "formdan girilen, 35 sutun"
+        string GoogleFormUrl "null olabilir"
+        datetime GoogleFormSubmittedAt "null olabilir"
+        string GoogleFormError "null olabilir"
     }
     ValidationResults {
         int Id PK

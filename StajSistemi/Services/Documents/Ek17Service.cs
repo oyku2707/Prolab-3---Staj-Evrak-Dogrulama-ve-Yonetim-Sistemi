@@ -58,10 +58,14 @@ public class Ek17Service : IEk17Service
         {
             var workbookPart = spreadsheet.WorkbookPart
                 ?? throw new InvalidOperationException("Şablon bozuk: çalışma kitabı yok.");
-            var sheet = workbookPart.Workbook.Descendants<Sheet>().FirstOrDefault(s => s.Name == SheetName)
+            var workbook = workbookPart.Workbook
+                ?? throw new InvalidOperationException("Şablon bozuk: çalışma kitabı içeriği yok.");
+            var sheet = workbook.Descendants<Sheet>().FirstOrDefault(s => s.Name == SheetName)
                 ?? throw new InvalidOperationException($"Şablonda '{SheetName}' sayfası yok.");
             var worksheetPart = (WorksheetPart)workbookPart.GetPartById(sheet.Id!);
-            var data = worksheetPart.Worksheet.GetFirstChild<SheetData>()
+            var worksheet = worksheetPart.Worksheet
+                ?? throw new InvalidOperationException("Şablon bozuk: sayfa içeriği yok.");
+            var data = worksheet.GetFirstChild<SheetData>()
                 ?? throw new InvalidOperationException("Şablon bozuk: sayfa verisi yok.");
 
             FillHeader(data, documents);
@@ -72,7 +76,7 @@ public class Ek17Service : IEk17Service
             SetText(data, "C27", "Tarih : " + DateTime.Now.ToString("dd.MM.yyyy"));
             SetText(data, "C29", "Adı-Soyadı: " + preparedBy);
 
-            worksheetPart.Worksheet.Save();
+            worksheet.Save();
         }
 
         return new Ek17Result

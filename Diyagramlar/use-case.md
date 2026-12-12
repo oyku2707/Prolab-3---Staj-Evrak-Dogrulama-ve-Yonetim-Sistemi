@@ -15,10 +15,15 @@ flowchart LR
         U6("Veri setini yükle")
         U7("Başvuruları listele ve filtrele")
         U8("Tamamlanan belgeleri görüntüle")
-        U9("Ek-17 oluştur (final)")
+        U9("Ek-17 oluştur")
         U10("Belgeyi doğrula")
         U11("Evrak ve sonuçları incele")
         U12("Belgeyi düzenle / sil")
+        U13("Belgeyi yeniden doğrula")
+        U14("Excel raporu indir")
+        U15("Resmi tatilleri yönet")
+        U16("Kilitli hesabı aç")
+        U17("Tamamlanan belgeyi Google Form'a gönder")
     end
     S --> U0
     S --> U1
@@ -34,7 +39,13 @@ flowchart LR
     A --> U9
     A --> U11
     A --> U12
+    A --> U13
+    A --> U14
+    A --> U15
+    A --> U16
     U2 -.->|"include"| U10
     U2b -.->|"include"| U10
     U11 -.->|"extend"| U12
+    U11 -.->|"extend"| U13
+    U10 -.->|"extend"| U17
 ```

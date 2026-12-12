@@ -21,7 +21,9 @@ public class DocxFieldExtractor : IDocumentFieldExtractor
         var data = new Ek16Data();
 
         using var wp = WordprocessingDocument.Open(filePath, false);
-        var tables = wp.MainDocumentPart!.Document.Body!.Descendants<Table>().ToList();
+        var body = wp.MainDocumentPart?.Document?.Body
+            ?? throw new InvalidOperationException("Belge gövdesi okunamadı.");
+        var tables = body.Descendants<Table>().ToList();
 
         var student = FindTable(tables, "KİMLİK NO");
         if (student != null) ReadStudent(student, data);
