@@ -189,9 +189,7 @@ classDiagram
         +RunRules(context) List~ValidationResult~
         +ValidateAsync(documentId) Task~DocumentStatus~
     }
-    class FakeValidationService
     IValidationService <|.. ValidationService
-    IValidationService <|.. FakeValidationService
     ValidationService o-- IValidationRule : tüm kurallar
     ValidationService o-- IDocumentFieldExtractor : uygun okuyucu
 
@@ -212,4 +210,4 @@ classDiagram
     IDocumentFieldExtractor ..> Ek16Data : üretir
 ```
 
-`Ek16Data` toplam 35 alan içerir (öğrenci, staj yapılan yer, işveren, onay bölümleri). Diyagramda temsili alanlar gösterilmiştir, tamamı `Domain/Entities/Ek16Data.cs` dosyasındadır. `DocFieldExtractor`, `.doc` dosyasını LibreOffice ile geçici bir `.docx`'e çevirip `DocxFieldExtractor`'a devreder. `JpegFieldExtractor` şimdilik iskelettir: OCR yazılmadı, boş `Ek16Data` döndürür. `FakeValidationService` geliştirme için yazılmış geçici sınıftır, `Program.cs` içinde kayıtlı değildir.
+`Ek16Data` toplam 35 alan içerir (öğrenci, staj yapılan yer, işveren, onay bölümleri). Diyagramda temsili alanlar gösterilmiştir, tamamı `Domain/Entities/Ek16Data.cs` dosyasındadır. `DocFieldExtractor`, `.doc` dosyasını LibreOffice ile geçici bir `.docx`'e çevirip `DocxFieldExtractor`'a devreder. `JpegFieldExtractor` şimdilik iskelettir: OCR yazılmadı, boş `Ek16Data` döndürür.

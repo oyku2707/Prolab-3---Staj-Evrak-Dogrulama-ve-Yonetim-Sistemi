@@ -169,7 +169,7 @@ StajSistemi/
 | Kapsülleme | `User` içinde `PasswordHash`, `FailedLoginCount`, `IsLocked` alanları `private set`, yalnızca `RegisterFailedLogin`, `Unlock` gibi metotlarla değişir. `DocumentStatusService` geçişleri ve Tamamlandı kilidini içinde tutar. `ValidationResult` alanları `init` |
 | Soyutlama | `abstract User`, `IValidationRule`, `IDocumentFieldExtractor`, `IValidationService`, `ICurrentUserService`, `IDocumentService`, `IFileStorage` |
 | Kalıtım | `Student : User`, `Admin : User`, her kural `ValidationRuleBase`'den türer |
-| Çok biçimlilik | `Role` override'ları, doğrulama servisinin tüm `IValidationRule` nesnelerini aynı çağrıyla çalıştırması, `IDatasetReader` ve `IDocumentFieldExtractor` için uzantıya göre uygulama seçimi, `ClaimsCurrentUserService` ve `FakeCurrentUserService` |
+| Çok biçimlilik | `Role` override'ları, doğrulama servisinin tüm `IValidationRule` nesnelerini aynı çağrıyla çalıştırması, `IDatasetReader` ve `IDocumentFieldExtractor` için uzantıya göre uygulama seçimi |
 
 ## Diyagramlar
 

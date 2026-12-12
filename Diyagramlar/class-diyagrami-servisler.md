@@ -10,9 +10,7 @@ classDiagram
         +bool IsAdmin
     }
     class ClaimsCurrentUserService
-    class FakeCurrentUserService
     ICurrentUserService <|.. ClaimsCurrentUserService
-    ICurrentUserService <|.. FakeCurrentUserService
 
     class IDocumentStatusService {
         <<interface>>
@@ -152,4 +150,4 @@ classDiagram
     HomeController --> ICurrentUserService
 ```
 
-`FakeCurrentUserService` geliştirme sırasında girişten önce kullanılan geçici sınıftır, `Program.cs` içinde `ClaimsCurrentUserService` kayıtlıdır. `DocumentStatusService`, statü geçişlerini ve Tamamlandı kilidini tek yerde toplar (kapsülleme). Servislerin tamamı arayüz üzerinden kullanılır (soyutlama), aynı arayüzün birden çok uygulaması vardır (çok biçimlilik).
+`DocumentStatusService`, statü geçişlerini ve Tamamlandı kilidini tek yerde toplar (kapsülleme). Servislerin tamamı arayüz üzerinden kullanılır (soyutlama), aynı arayüzün birden çok uygulaması vardır (çok biçimlilik).
