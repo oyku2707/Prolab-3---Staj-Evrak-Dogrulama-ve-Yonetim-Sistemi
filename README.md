@@ -260,6 +260,7 @@ StajSistemi/
 | [akis-veriseti.md](Diyagramlar/akis-veriseti.md) | Akış: veri seti yükleme |
 | [akis-staj-gunu.md](Diyagramlar/akis-staj-gunu.md) | Akış: staj günü hesabı |
 | [akis-ek17.md](Diyagramlar/akis-ek17.md) | Akış: Ek-17 üretimi |
+| [akis-ocr.md](Diyagramlar/akis-ocr.md) | Akış: görsel (OCR) okuma |
 
 GitHub bu dosyaları açınca diyagramları çizilmiş olarak gösterir.
 

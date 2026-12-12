@@ -54,6 +54,9 @@ classDiagram
         +Ek16Data ExtractedData
         +Ek16Data EnteredData
         +List~ValidationResultRecord~ Results
+        +string GoogleFormUrl
+        +DateTime GoogleFormSubmittedAt
+        +string GoogleFormError
     }
     class Ek16Data {
         +string StudentFullName
@@ -145,7 +148,7 @@ classDiagram
         <<abstract>>
         +string Name
         #Pass(field) ValidationResult
-        #Fail(field, message) ValidationResult
+        #Fail(field, message, severity, suggestion) ValidationResult
     }
     class TcKimlikRule
     class PhoneRule
@@ -153,6 +156,11 @@ classDiagram
     class EngineerCountRule
     class FormVsDocumentRule
     class ProfileMatchRule
+    class AcademicYearRule
+    class SubmissionDateRule
+    class AddressRule
+    class ApprovalSectionRule
+    class InternshipDaysRule
     IValidationRule <|.. ValidationRuleBase
     ValidationRuleBase <|-- TcKimlikRule
     ValidationRuleBase <|-- PhoneRule
@@ -160,12 +168,20 @@ classDiagram
     ValidationRuleBase <|-- EngineerCountRule
     ValidationRuleBase <|-- FormVsDocumentRule
     ValidationRuleBase <|-- ProfileMatchRule
+    ValidationRuleBase <|-- AcademicYearRule
+    ValidationRuleBase <|-- SubmissionDateRule
+    ValidationRuleBase <|-- AddressRule
+    ValidationRuleBase <|-- ApprovalSectionRule
+    ValidationRuleBase <|-- InternshipDaysRule
 
     class ValidationContext {
         +Ek16Data Data
         +Ek16Data Entered
         +StudentProfile Profile
         +List~DayOfWeek~ SelectedWeekDays
+        +DateTime SelectedRangeStart
+        +DateTime SelectedRangeEnd
+        +int CalculatedDays
         +DateTime SubmissionDate
     }
     class ValidationResult {
@@ -201,13 +217,51 @@ classDiagram
     class DocxFieldExtractor
     class DocFieldExtractor
     class PdfFieldExtractor
-    class JpegFieldExtractor
+    class ImageFieldExtractor {
+        +Extract(filePath) Ek16Data
+        -ReadMarks(filePath, ocr, layout, form)
+    }
     IDocumentFieldExtractor <|.. DocxFieldExtractor
     IDocumentFieldExtractor <|.. DocFieldExtractor
     IDocumentFieldExtractor <|.. PdfFieldExtractor
-    IDocumentFieldExtractor <|.. JpegFieldExtractor
+    IDocumentFieldExtractor <|.. ImageFieldExtractor
     DocFieldExtractor --> DocxFieldExtractor : .docx'e çevirip okur
     IDocumentFieldExtractor ..> Ek16Data : üretir
+
+    class IOcrClient {
+        <<interface>>
+        +Recognize(imagePath) OcrResult
+    }
+    class GoogleVisionOcrClient
+    class CachingOcrClient {
+        -string cacheFolder
+        +Recognize(imagePath) OcrResult
+    }
+    class OcrResult {
+        +int Width
+        +int Height
+        +List~OcrWord~ Words
+    }
+    class OcrWord {
+        +string Text
+        +List~OcrPoint~ Vertices
+    }
+    class OcrPoint {
+        +double X
+        +double Y
+    }
+    class ImageMarkDetector {
+        <<static>>
+        +Detect(image, ocr, layout, yEmployer, yEnd) MarkResult
+    }
+    IOcrClient <|.. GoogleVisionOcrClient
+    IOcrClient <|.. CachingOcrClient
+    CachingOcrClient o-- IOcrClient : sarmalar
+    ImageFieldExtractor --> IOcrClient
+    ImageFieldExtractor ..> ImageMarkDetector : imza ve onay tespiti
+    IOcrClient ..> OcrResult : üretir
+    OcrResult *-- OcrWord
+    OcrWord *-- OcrPoint
 ```
 
-`Ek16Data` toplam 35 alan içerir (öğrenci, staj yapılan yer, işveren, onay bölümleri). Diyagramda temsili alanlar gösterilmiştir, tamamı `Domain/Entities/Ek16Data.cs` dosyasındadır. `DocFieldExtractor`, `.doc` dosyasını LibreOffice ile geçici bir `.docx`'e çevirip `DocxFieldExtractor`'a devreder. `JpegFieldExtractor` şimdilik iskelettir: OCR yazılmadı, boş `Ek16Data` döndürür.
+`Ek16Data` toplam 35 alan içerir (öğrenci, staj yapılan yer, işveren, onay bölümleri). Diyagramda temsili alanlar gösterilmiştir, tamamı `Domain/Entities/Ek16Data.cs` dosyasındadır. `DocFieldExtractor`, `.doc` dosyasını LibreOffice ile geçici bir `.docx`'e çevirip `DocxFieldExtractor`'a devreder. `ImageFieldExtractor`, JPEG ve PNG dosyalarını `IOcrClient` ile okur (Google Cloud Vision), kelimeleri konumlarına göre alanlara eşler ve `ImageMarkDetector` ile imza, kaşe ve onay alanlarındaki mürekkebi bulur. `CachingOcrClient`, `IOcrClient`'ı saran bir dekoratördür: aynı görsel için sonucu önbellekten verir, Google'a tekrar gitmez. `ValidationContext`, kuralların ihtiyaç duyduğu her şeyi (belgeden okunan, formda girilen, veri setindeki bilgi ve öğrencinin seçtiği staj günleri) tek nesnede toplar.
