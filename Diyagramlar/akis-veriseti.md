@@ -19,6 +19,9 @@ flowchart TD
     K --> L
     L -->|"evet"| F
     L -->|"hayır"| M["SaveChanges, sonuç ekranı: eklenen, güncellenen, reddedilen satırlar"]
+    M --> N["Özet LastImportStore'a kaydedilir (Veri Seti Yönetimi sayfasında son yükleme olarak görünür)"]
 ```
 
-Satır doğrulaması sırasıyla şunları kontrol eder: 12 sütun, öğrenci no, ad soyad ve TC kimlik no boş mu, doğum tarihi `gg.aa.yyyy` mi, önceki staj günü sayı ve 0 veya büyük mü, sağlık yardımı 1-6 mı, dosyada tekrar eden öğrenci no, dosyada tekrar eden e-posta.
+Satır doğrulaması sırasıyla şunları kontrol eder: 12 sütun, öğrenci no, ad soyad ve TC kimlik no boş mu, doğum tarihi `gg.aa.yyyy` mi, önceki staj günü sayı ve 0 veya büyük mü, sağlık yardımı 1-6 mı, kimlik numarası geçerli mi (`TcKimlikChecker`: T.C. algoritması, yabancı için 99 ile başlama), telefon `+90 xxx xxx xx xx` biçimine çevrilebiliyor mu (`PhoneNormalizer`), dosyada tekrar eden öğrenci no, dosyada tekrar eden e-posta. Kimlik veya telefonu geçersiz satır reddedilir.
+
+Yüklenen öğrenciler `StudentDatasetController` ile listelenir, tek tek güncellenir veya silinir (profil bir hesaba bağlıysa silmeden önce uyarı gösterilir).
