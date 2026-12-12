@@ -1,16 +1,18 @@
 # Staj günü hesabı akışı
 
-> Durum: Staj günü ekranı şu an yalnızca seçimi `InternshipDaySelections` tablosuna kaydeder (`WeekDays`, `RangeStart`, `RangeEnd`). Aşağıdaki hesap ve karşılaştırma (`CalculatedDays`) final aşamasında yazılacak kural için tasarlanmış akıştır.
+Kaynak kod: `InternshipDayCalculator.Calculate`, `HolidayProvider.GetHolidays`, `InternshipDaysRule`
+
+Seçilen haftalık günler ve tarih aralığı `InternshipDaySelections` tablosuna kaydedilir, hesaplanan gün sayısı `CalculatedDays` olarak aynı kayda yazılır. Resmi tatiller `IHolidayProvider` arayüzü üzerinden `Holidays` tablosundan gelir. Hesaplanan sayıyı belgedeki sayıyla karşılaştıran kural `InternshipDaysRule`'dır.
 
 ```mermaid
 flowchart TD
-    A(["Başla"]) --> B["Seçilen haftalık günleri ve tarih aralığını al"]
+    A(["Başla"]) --> B["Seçilen haftalık günleri ve tarih aralığını al, aralıktaki resmi tatilleri IHolidayProvider ile bir kez oku"]
     B --> C["Sayaç = 0, gün = aralığın ilk günü"]
     C --> D{"gün aralığın sonunu geçti mi?"}
     D -->|"evet"| H["Hesaplanan gün sayısı = sayaç"]
     D -->|"hayır"| E{"gün, seçilen haftalık günlerden biri mi?"}
     E -->|"hayır"| G["Bir sonraki güne geç"]
-    E -->|"evet"| F{"gün resmi tatil mi?"}
+    E -->|"evet"| F{"gün tatil kümesinde mi?"}
     F -->|"evet"| G
     F -->|"hayır"| F2["Sayaç artır"]
     F2 --> G

@@ -11,8 +11,8 @@ erDiagram
 
     Users {
         int Id PK
-        string UserName
-        string Email
+        string UserName "varchar(50), benzersiz indeks"
+        string Email "varchar(150), benzersiz indeks"
         string PasswordHash
         int FailedLoginCount
         bool IsLocked
@@ -74,6 +74,12 @@ erDiagram
         date Date
         string Name
     }
+    RevokedTokens {
+        int Id PK
+        string Jti "varchar(64), benzersiz indeks"
+        datetime RevokedAtUtc
+        datetime ExpiresAtUtc
+    }
 ```
 
-`LoginAttempts` ve `Holidays` diğer tablolara bağlı değildir. `Holidays` tablosunu staj günü kuralı (final) dolduracaktır. EF Core'un kendi tablosu `__EFMigrationsHistory` diyagrama alınmamıştır.
+`LoginAttempts`, `Holidays` ve `RevokedTokens` diğer tablolara bağlı değildir. `Holidays` tablosu 2026-2027 resmi tatilleriyle başlangıçta doldurulur ve admin sayfasından CSV ile güncellenir, staj gün hesabı bu tabloyu okur. `RevokedTokens`, çıkış yapılan oturumların JWT kimliklerini (`Jti`) tutar. `Users` tablosunda `UserName` ve `Email` benzersizdir, aynı e-postayla ikinci kayıt veri tabanı düzeyinde de reddedilir. EF Core'un kendi tablosu `__EFMigrationsHistory` diyagrama alınmamıştır.
