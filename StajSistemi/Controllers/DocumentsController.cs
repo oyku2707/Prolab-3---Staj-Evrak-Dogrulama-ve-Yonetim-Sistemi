@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using StajSistemi.Data;
 using StajSistemi.Domain.Entities;
 using StajSistemi.Domain.Enums;
-using StajSistemi.Domain.Interfaces;
 using StajSistemi.Models;
 using StajSistemi.Services;
 using StajSistemi.Services.Documents;
@@ -18,16 +17,15 @@ public class DocumentsController : Controller
     private readonly IDocumentService _documents;
     private readonly ICurrentUserService _currentUser;
     private readonly AppDbContext _db;
-    private readonly IInternshipDayCalculator _calculator;
+
     private readonly IGoogleFormService _googleForm;
 
     public DocumentsController(IDocumentService documents, ICurrentUserService currentUser,
-        AppDbContext db, IInternshipDayCalculator calculator, IGoogleFormService googleForm)
+        AppDbContext db, IGoogleFormService googleForm)
     {
         _documents = documents;
         _currentUser = currentUser;
         _db = db;
-        _calculator = calculator;
         _googleForm = googleForm;
     }
 
@@ -202,73 +200,5 @@ public class DocumentsController : Controller
         IsCompleted = document.Status == DocumentStatus.Tamamlandi
     };
 
-    [HttpGet]
-    public async Task<IActionResult> InternshipDays(int id)
-    {
-        var document = await _db.Documents.FirstOrDefaultAsync(d => d.Id == id);
-        if (document == null || document.StudentId != _currentUser.UserId)
-            return NotFound();
-
-        var model = new InternshipDaysViewModel { DocumentId = id };
-
-        var existing = await _db.InternshipDaySelections.FirstOrDefaultAsync(s => s.DocumentId == id);
-        if (existing != null)
-        {
-            model.SelectedDays = existing.WeekDays
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .ToList();
-            model.RangeStart = existing.RangeStart;
-            model.RangeEnd = existing.RangeEnd;
-        }
-
-        return View(model);
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> InternshipDays(InternshipDaysViewModel model)
-    {
-        var document = await _db.Documents.FirstOrDefaultAsync(d => d.Id == model.DocumentId);
-        if (document == null || document.StudentId != _currentUser.UserId)
-            return NotFound();
-
-        // Tamamlandı kilidi: öğrenci değiştiremez.
-        if (document.Status == DocumentStatus.Tamamlandi)
-        {
-            model.Error = "Bu belge tamamlandı, değiştirilemez.";
-            return View(model);
-        }
-
-        var input = new InternshipDayInput
-        {
-            Days = model.SelectedDays,
-            Start = model.RangeStart,
-            End = model.RangeEnd
-        };
-
-        var error = input.IsEmpty ? "En az bir gün seçmeli ve tarihleri girmelisiniz." : input.Validate();
-        if (error != null)
-        {
-            model.Error = error;
-            return View(model);
-        }
-
-        var selection = await _db.InternshipDaySelections.FirstOrDefaultAsync(s => s.DocumentId == model.DocumentId);
-        if (selection == null)
-        {
-            selection = new InternshipDaySelection { DocumentId = model.DocumentId };
-            _db.InternshipDaySelections.Add(selection);
-        }
-
-        selection.WeekDays = input.WeekDaysString;
-        selection.RangeStart = input.Start!.Value;
-        selection.RangeEnd = input.End!.Value;
-        selection.CalculatedDays = _calculator.Calculate(selection.WeekDays, selection.RangeStart, selection.RangeEnd);
-
-        await _db.SaveChangesAsync();
-
-        model.SelectedDays = input.Days.Where(InternshipDayInput.ValidDays.Contains).Distinct().ToList();
-        model.Saved = true;
-        return View(model);
-    }
+   
 }
