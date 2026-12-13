@@ -184,7 +184,6 @@ classDiagram
         +Report()
         +GoogleForm()
         +SendGoogleForm()
-        +InternshipDays()
     }
     class AdminController {
         +Index()
@@ -235,7 +234,6 @@ classDiagram
     HomeController --> ICurrentUserService
     AuthController --> TokenRevocationService
     DocumentsController --> IGoogleFormService
-    DocumentsController --> IInternshipDayCalculator
     AdminController --> IEk17Service
     HolidaysController --> HolidayImportService
     HolidaysController --> AppDbContext
