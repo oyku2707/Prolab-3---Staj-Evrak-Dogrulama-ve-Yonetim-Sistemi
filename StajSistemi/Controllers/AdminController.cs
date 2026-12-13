@@ -146,7 +146,7 @@ public class AdminController : Controller
             Row("Sağlık yardımı", e?.HealthAidStatus, x?.HealthAidStatus, p?.HealthAidStatus, hasProfile),
         };
 
-        var dataset = document.Results.Where(r => r.RuleName == DatasetRule).ToList();
+        var dataset = document.Results.Where(r => r.RuleName == DatasetRule && !r.IsValid).ToList();
         var normal = document.Results.Where(r => r.RuleName != DatasetRule).ToList();
 
         var model = new AdminDetailsViewModel
