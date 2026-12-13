@@ -1,62 +1,32 @@
 # Staj Evrak Doğrulama ve Yönetim Sistemi
 
-Programlama Laboratuvarı III, 2026-2027 Güz, Yazılım Mühendisliği.
+Programlama Laboratuvarı III dönem projesi (2026-2027 Güz, Yazılım Mühendisliği). Öğrenci staj başvuru belgesini (Ek-16) siteye yükler ve aynı bilgileri bir form üzerinden de girer. Sistem belgedeki bilgiyi formdaki bilgiyle ve admin'in yüklediği veri setindeki öğrenci kaydıyla karşılaştırır, kuralları çalıştırır ve sonucu rapor olarak gösterir. Hata çıkmayan belge Tamamlandı olur. Öğrenci bir Google Form adresi kaydettiyse bilgiler forma gönderilmeye çalışılır. Admin başvuruları listeler, filtreler, düzenler ve yeniden doğrular, tamamlanan belgelerden Ek-17 üretir.
 
-Öğrenci, staj başvuru belgesi olan **Ek-16**'yı siteye yükler ve aynı belgenin bilgilerini bir form üzerinden de girer. Sistem belgeyi okur (`.docx`, `.doc` ve metin tabanlı PDF doğrudan, JPEG ve PNG Google Cloud Vision ile OCR yaparak), belgeden okunan bilgi ile formdaki bilgiyi ve admin'in yüklediği veri setindeki resmi öğrenci kaydını karşılaştırır, kuralları çalıştırır ve sonucu rapor olarak gösterir. Hatasız belge **Tamamlandı** statüsüne geçer ve öğrenci Google Form adresini kaydettiyse bilgiler forma otomatik gönderilir. Admin tüm başvuruları listeler, filtreler, inceler, düzenler, yeniden doğrular ve siler; Tamamlanan belgelerden **Ek-17** (.xlsx) üretir ve filtreye uyan başvuruların Excel raporunu indirir.
-
-## Rapor
-
-Vize raporu (IEEE biçiminde): [rapor.pdf](Rapor/rapor.pdf)
+Vize raporu: [Rapor/rapor.pdf](Rapor/rapor.pdf)
 
 ## Teknolojiler
 
-| Teknoloji | Kullanım |
-|---|---|
-| C#, .NET 10, ASP.NET Core MVC | Uygulama ve arayüz (Razor) |
-| Entity Framework Core 9.0.0 + Pomelo MySQL 9.0.0 | Veri tabanı erişimi ve migration |
-| MySQL 8 | Veri tabanı |
-| BCrypt.Net-Next | Şifre hash'leme |
-| JWT + cookie kimlik doğrulama | Oturum ve rol taşıma |
-| DocumentFormat.OpenXml | .docx okuma, Ek-17 ve Excel raporu (.xlsx) üretme |
-| UglyToad.PdfPig | Metin tabanlı (taranmamış) .pdf okuma |
-| Google.Cloud.Vision.V1 | JPEG ve PNG belgelerden metin ve kelime konumlarını okuma (OCR) |
-| SixLabors.ImageSharp | Görselde imza, kaşe ve onay alanlarındaki mürekkebi tespit etme |
-| LibreOffice (isteğe bağlı) | .doc dosyasını .docx'e çevirmek için |
-| xUnit | Birim testleri (`StajSistemi.Tests`) |
-| Bootstrap | Arayüz |
+C# ve ASP.NET Core MVC (.NET 10), veri tabanı olarak MySQL, erişim için Entity Framework Core 9.0.0 ve Pomelo. Şifreler BCrypt ile hash'leniyor, oturum JWT taşıyan bir çerezle tutuluyor. Belge okumada .docx için DocumentFormat.OpenXml, PDF için UglyToad.PdfPig, JPEG ve PNG için Google Cloud Vision kullanılıyor. SixLabors.ImageSharp görselde imza ve kaşe alanlarındaki mürekkebi buluyor. .doc dosyaları LibreOffice ile .docx'e çevriliyor. Arayüz Razor ve Bootstrap, birim testleri xUnit ile yazıldı (`StajSistemi.Tests`).
 
-EF Core ve Pomelo paketleri `9.0.0` sürümüne sabittir, yükseltmeyin (paket sürüm çakışması çıkar). Proje yine .NET 10 üzerinde çalışır. Pomelo'nun getirdiği `MySqlConnector` güvenlik açığı nedeniyle `2.6.1`'e, `Microsoft.Bcl.Cryptography` da `10.0.16`'ya doğrudan sabitlenmiştir.
+EF Core ve Pomelo paketlerini `9.0.0` sürümüne sabitledik, yükseltince paket sürümleri çakışıyor. `MySqlConnector` (2.6.1) ve `Microsoft.Bcl.Cryptography` (10.0.16) güvenlik uyarıları yüzünden ayrıca sabitlendi.
 
 ## Kurulum
 
-### 1. Gerekenler
-
-.NET 10 SDK, MySQL Community Server, Git. Migration komutları için bir kerelik:
+Bilgisayarda .NET 10 SDK, MySQL ve Git olmalı. `.doc` dosyaları için LibreOffice, JPEG ve PNG okumak için Google Cloud CLI (`gcloud`) gerekir, ikisi de isteğe bağlı.
 
 ```
+git clone https://github.com/oyku2707/Prolab-3---Staj-Evrak-Dogrulama-ve-Yonetim-Sistemi.git
+cd Prolab-3---Staj-Evrak-Dogrulama-ve-Yonetim-Sistemi/StajSistemi
 dotnet tool install --global dotnet-ef --version 9.0.0
 ```
 
-İsteğe bağlı: `.doc` dosyaları için LibreOffice, JPEG ve PNG okumak için Google Cloud CLI (`gcloud`).
-
-### 2. Depoyu indirin
-
-```
-git clone https://github.com/oyku2707/Prolab-3---Staj-Evrak-Do-rulama-ve-Y-netim-Sistemi.git
-cd Prolab-3---Staj-Evrak-Do-rulama-ve-Y-netim-Sistemi/StajSistemi
-```
-
-### 3. Veri tabanını açın
-
-MySQL Workbench ya da konsolda:
+MySQL'de boş bir veri tabanı açın:
 
 ```sql
 CREATE DATABASE staj_sistemi CHARACTER SET utf8mb4;
 ```
 
-### 4. Gizli ayarlar (user-secrets)
-
-Şifre ve anahtarlar repoya girmez, her bilgisayarda ayrı tanımlanır. Komutları `StajSistemi.csproj` dosyasının bulunduğu klasörde çalıştırın. Değerleri kendiniz belirleyin, `SIFRENIZ` gibi yer tutucuları değiştirin.
+Bağlantı bilgisi, JWT anahtarı ve admin şifresi repoda tutulmuyor, her bilgisayarda user-secrets ile tanımlanıyor. Komutları `StajSistemi.csproj` dosyasının olduğu klasörde çalıştırın, büyük harfli yerlere kendi değerlerinizi yazın:
 
 ```
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Port=3306;Database=staj_sistemi;User=root;Password=SIFRENIZ;"
@@ -64,218 +34,91 @@ dotnet user-secrets set "Jwt:Key" "EN-AZ-32-KARAKTERLIK-RASTGELE-BIR-METIN"
 dotnet user-secrets set "Seed:AdminPassword" "ADMIN-SIFRENIZ"
 ```
 
-| Ayar | Ne için |
-|---|---|
-| `ConnectionStrings:DefaultConnection` | MySQL bağlantısı (zorunlu) |
-| `Jwt:Key` | JWT imza anahtarı, en az 32 karakter (zorunlu, yoksa giriş hata verir) |
-| `Seed:AdminPassword` | İlk admin hesabının şifresi (uygulama ilk açılışta `admin` kullanıcısını bu şifreyle oluşturur) |
-
-Şifrede `;` ya da `"` kullanmayın, komut satırında sorun çıkarır.
-
-### 5. Tabloları kurun ve çalıştırın
+`Jwt:Key` en az 32 karakter olmalı, yoksa giriş hata verir. `Seed:AdminPassword`, ilk açılışta oluşturulan `admin` kullanıcısının şifresi. Şifrede `;` ve `"` kullanmayın, komut satırında sorun çıkarıyor. Tabloları kurup uygulamayı başlatın:
 
 ```
 dotnet ef database update
-dotnet build
 dotnet run --launch-profile https
 ```
 
-Tarayıcıda `https://localhost:7124` adresini açın. Giriş çerezi yalnızca HTTPS üzerinden gönderilir (`Secure`, `SameSite=Lax`) ve uygulama HTTP isteklerini HTTPS'e yönlendirir. Bu yüzden `http://localhost:5049` ile giriş yapılamaz, sayfa giriş ekranına geri döner. Tarayıcı "Bu bağlantı özel değil" uyarısı verirse geliştirme sertifikasına bir kez güvenin:
+Tarayıcıda `https://localhost:7124` adresini açın. Giriş çerezi yalnızca HTTPS üzerinden gidiyor ve uygulama HTTP isteklerini HTTPS'e yönlendiriyor, bu yüzden `http://localhost:5049` ile giriş yapılamaz. Tarayıcı "Bu bağlantı özel değil" derse ya da terminalde `The ASP.NET Core developer certificate is not trusted` uyarısı çıkıyorsa geliştirme sertifikasına güvenin, sonra tarayıcıyı kapatıp açın ve uygulamayı yeniden başlatın:
 
 ```
 dotnet dev-certs https --trust
 ```
 
-Kod değiştirdikten sonra uygulamayı durdurup (`Ctrl + C`) yeniden çalıştırın. Tabloları her zaman migration ile kurun, elle kurulmuş tablolar migration ile çakışır.
+Düzelmezse önce `dotnet dev-certs https --clean`, sonra yine `--trust` çalıştırın (Linux'ta `--trust` desteklenmiyor). Tabloları her zaman migration ile kurun, elle kurulan tablolar migration ile çakışıyor.
 
-### 6. Görsel (OCR) okuma için Google girişi (isteğe bağlı)
+LibreOffice standart kurulum yollarında ya da `PATH` içinde aranıyor. Başka bir yerdeyse yolu `dotnet user-secrets set "LibreOffice:Path" "<soffice yolu>"` ile verebilirsiniz.
 
-JPEG ve PNG belgeler Google Cloud Vision ile okunur. Kimlik bilgisi koda ya da repoya yazılmaz, Google'ın "Application Default Credentials" yöntemi kullanılır. Bilgisayarda bir kez giriş yapılmış olmalı, Cloud Vision API'si etkin bir Google Cloud projesi bulunmalı ve internet bağlantısı olmalıdır:
+Görsel okuma için Google'ın "Application Default Credentials" yöntemi kullanılıyor, kimlik bilgisi koda ya da repoya yazılmıyor. Bilgisayarda bir kez `gcloud auth application-default login` çalıştırılmış olmalı, Cloud Vision API'si açık bir Google Cloud projesi ve internet bağlantısı gerekir. Okunan sonuç görselin SHA-256 özetiyle `Uploads/ocr-cache` klasörüne kaydedilir, aynı görsel tekrar yüklenince Google'a gidilmez. Giriş yapılmamışsa yalnızca JPEG ve PNG okunamaz, raporda "Belge okunamadı" yazar.
 
-```
-gcloud auth application-default login
-```
-
-Okunan sonuç görselin SHA-256 özetiyle `Uploads/ocr-cache` klasöründe saklanır (git'e girmez). Aynı görsel tekrar yüklenince Google'a gidilmez, internet olmadan da çalışır. Giriş yapılmamışsa yalnızca JPEG ve PNG okunamaz, raporda "Belge okunamadı" görünür ve belge Hatalı / Eksik olur. `.docx`, `.doc` ve PDF etkilenmez.
-
-### 7. Testler
+Birim testleri (staj günü hesabı, telefon biçimi, T.C. kimlik algoritması):
 
 ```
 cd ../StajSistemi.Tests
 dotnet test
 ```
 
-Testler staj günü hesabı, telefon biçimi ve T.C. kimlik algoritması için yazılmıştır.
-
 ## İlk kullanım
 
-1. `admin` kullanıcı adı ve `Seed:AdminPassword` değeri ile giriş yapın.
-2. **Veri Seti Yükle** sayfasından `StajSistemi/Data/students.csv` dosyasını yükleyin. Dosya bilerek hatalı satırlar içerir, reddedilen satırlar numarasıyla listelenir.
-3. **Resmi Tatiller** sayfasından resmi tatil listesini yükleyin (CSV, ilk satır `Date,Name`, tarihler `dd.MM.yyyy` ya da `yyyy-MM-dd`). Staj günü sayısı hesabında bu tarihler çıkarılır.
-4. Çıkış yapıp **Kayıt Ol**'dan öğrenci hesabı açın. Öğrenci numarası olarak veri setindeki bir numarayı (örneğin `220229001`) girerseniz profil hesabınıza bağlanır.
-5. Öğrenci olarak **Evrak Yükle**'den `StajSistemi/TestBelgeleri` klasöründeki örnek belgelerden birini yükleyin ve formu doldurun. Staj günlerini ve tarih aralığını **Staj günü seçimi** kartından belirtin, gün sayısı kuralı bununla çalışır.
+1. `admin` kullanıcı adı ve `Seed:AdminPassword` değeriyle giriş yapın.
+2. **Veri Seti Yükle** sayfasından `StajSistemi/Data/students.csv` dosyasını yükleyin (10 öğrenci kaydı). Aynı dosyayı tekrar yüklerseniz öğrenci numarası aynı olan kayıtlar güncellenir, hesap bağlantısı bozulmaz.
+3. Resmi tatiller (2026-2027) uygulama her açıldığında eksikse kendiliğinden ekleniyor. İsterseniz **Resmi Tatiller** sayfasından CSV ile kendi listenizi yükleyebilirsiniz (ilk satır `Date,Name`, tarihler `dd.MM.yyyy` ya da `yyyy-MM-dd`).
+4. Çıkış yapıp **Kayıt Ol**'dan bir öğrenci hesabı açın. Öğrenci numarası olarak veri setindeki bir numarayı (örneğin `220229001`) yazarsanız veri setindeki kayıt hesaba bağlanır.
+5. Öğrenci olarak **Evrak Yükle**'den `StajSistemi/TestBelgeleri` içindeki bir belgeyi yükleyin ve formu doldurun. Staj günü kuralı için formdaki **Staj günü seçimi** kartından günleri ve tarih aralığını seçin.
 
-Test belgelerinde dikkat: sistem formdaki bilgiyi belgeyle karşılaştırır. Formu belgenin içindeki değerlerle aynen doldurmazsanız belge **Hatalı / Eksik** olur, raporda hangi alanın uyuşmadığı yazar. Telefonlar belgede `+90 xxx xxx xx xx` biçiminde olmalıdır.
+Sistem formu belgeyle karşılaştırdığı için formu belgedeki değerlerin aynısıyla doldurun, yoksa belge Hatalı / Eksik olur ve raporda hangi alanın tutmadığı yazar. Başarılı yolu görmek için `ornek3_gelecek.docx` kullanın: `220229001` numaralı öğrenciyle yükleyin ve Staj günü seçimi kartında Pazartesi-Cuma ile 15.02.2027 - 05.03.2027 aralığını seçin. Belge Tamamlandı olur (raporda 41 geçen kontrol, hata ve uyarı yok). Başlangıç tarihi 15.02.2027 olduğu için bu belge en geç 16.01.2027'de yüklenmeli, çünkü Teslim tarihi kuralı belgenin başlangıçtan en az 30 gün önce teslim edilmesini ister.
 
-| Dosya | Beklenen sonuç |
-|---|---|
-| `ornek1.docx` (form belgeyle aynı doldurulursa) | Form ve belge karşılaştırması tutar. Tamamlandı için aşağıdaki Teslim tarihi notuna bakın |
-| `ornek2_hatali.docx` | Hatalı / Eksik |
-| `ornek3_ahmet.docx` ve `ornek3_ahmet.pdf` (öğrenci numarası `220229001` ile kayıtlı hesap, form belgeyle aynı doldurulursa) | Form, belge ve veri seti karşılaştırması tutar. Tamamlandı için aşağıdaki Teslim tarihi notuna bakın |
-| `.txt`, `.exe` gibi uzantılar | Yükleme reddedilir, uyarı gösterilir |
-| `.jpg`, `.jpeg`, `.png` | OCR ile okunur (bölüm 6'daki Google girişi ve internet gerekir). Depoda örnek görsel yoktur, Ek-16 şablonunun fotoğrafı ya da taraması beklenir |
+`ornek1.docx`, `ornek3_ahmet.docx` ve `ornek3_ahmet.pdf` dosyalarındaki tarihler (01.07.2026 - 30.07.2026) geçmişte kaldığı için Teslim tarihi hatasıyla Hatalı / Eksik oluyor. `ornek2_hatali.docx` başka hatalar içeriyor (örneğin 31.02.2026 gibi geçersiz bir tarih). Desteklenen biçimler `.docx`, `.doc`, metin tabanlı `.pdf`, `.jpg`, `.jpeg` ve `.png`, diğer uzantılar (`.txt`, `.exe` gibi), boş dosyalar ve 10 MB üstü dosyalar yüklenirken reddediliyor. Depoda JPEG ve PNG örneği yok, Ek-16 şablonunun fotoğrafı ya da taramasıyla deneyebilirsiniz.
 
-Teslim tarihi notu: belgedeki staj başlangıç tarihi, belgeyi yüklediğiniz günden en az 30 gün sonra değilse **Teslim tarihi** kuralı hata verir. Örnek belgelerin tarihleri geçmişte kaldıysa bu kural raporda hata olarak görünür, bu beklenen davranıştır. **Tamamlandı** sonucunu görmek için başlangıç tarihi en az 30 gün sonra olan bir belge gerekir. Staj günü kuralı da girilen günlere ve tarih aralığına bağlıdır.
+## Nasıl çalışıyor
 
-Desteklenen biçimler: `.docx`, `.doc` (LibreOffice gerekir), metin tabanlı `.pdf`, `.jpg`, `.jpeg` ve `.png`. PDF okuyucu yazıların sayfadaki konumuna göre çalıştığı için Ek-16 şablonunun düzenini bekler. Fotoğraftan veya taramadan üretilmiş (görüntü) PDF'ler okunamaz.
+Belge şu statülerden geçer: Yüklendi, İnceleniyor, Hatalı/Eksik (düzeltilip yeniden yüklenir), Onaylandı, Tamamlandı. Geçişleri `DocumentStatusService` denetliyor. Yalnızca hata düzeyindeki sonuçlar belgeyi Hatalı / Eksik yapar, uyarılar raporda görünür ama belge yine Tamamlanabilir. Tamamlandı bir belgeyi öğrenci değiştiremez ve silemez (kontrol sunucu tarafında), admin düzenleyebilir, yeniden doğrulayabilir ve silebilir.
 
-## Roller ve sayfalar
+Her kural `ValidationRuleBase`'den türüyor. Kurallar: kimlik numarası (T.C. algoritması, yabancı için `99` ile başlama), telefon (`+90 xxx xxx xx xx`), e-posta, adres (Mahalle, Cadde/Sokak, Bina No, Daire No, İlçe/İl sırasıyla), mühendis sayısı (boş ya da 1'in altı hata, 5'in altı uyarı), öğretim yılı (`2025-2026 Bahar` biçimi, ardışık yıllar), teslim tarihi, staj günü (belgedeki gün sayısı, seçilen günler ve tarih aralığından resmi tatiller düşülerek hesaplanan sayıyla aynı olmalı, gün seçilmemişse uyarı), işveren ve onay alanları (işveren bölümü dolu, imza ve kaşe var, öğrenci ve danışman onay kısımları boş), form ile belge karşılaştırması ve veri seti karşılaştırması. Veri seti karşılaştırması yalnızca uyarı üretiyor ve öğrenci raporunda görünmüyor, admin belge detayında görülüyor.
 
-| Rol | Yapabilecekleri |
-|---|---|
-| Öğrenci (`ROLE_STUDENT`) | Kayıt, giriş, Ek-16 yükleme, rapor görüntüleme, hatalı belgeyi yeniden yükleme, staj günü seçme, Google Form adresini kaydetme ve gönderimi izleme |
-| Admin (`ROLE_ADMIN`) | Veri seti yükleme ve yönetimi, resmi tatil yönetimi, kilitli hesapları açma, tüm başvuruları listeleme ve filtreleme, Tamamlananlar sekmesi, belge detayı (formda girilen, belgeden okunan, veri setindeki bilgi yan yana), belge düzenleme, yeniden doğrulama, silme, Ek-17 üretme, Excel raporu indirme |
+JPEG ve PNG belgeler `GoogleVisionOcrClient` ile okunuyor, `CachingOcrClient` sonucu önbellekte tutuyor. `ImageFieldExtractor` kelimeleri konumlarına göre alanlara atıyor: fotoğrafın eğimini düzeltiyor ve etiketleri bulanık eşleştiriyor. `ImageMarkDetector` işveren, öğrenci ve danışman alanlarında mürekkep olup olmadığına bakıyor. PDF okuyucu da yazıların konumuna göre çalıştığı için Ek-16 şablonunun düzenini bekliyor.
 
-| Sayfa | Adres |
-|---|---|
-| Giriş / Kayıt / Çıkış | `/Auth/Login`, `/Auth/Register`, `/Auth/Logout` (POST) |
-| Yetkisiz erişim | `/Auth/AccessDenied` (403, 3 saniye sonra girişe yönlendirir) |
-| Öğrenci belge listesi | `/Student` |
-| Evrak yükle | `/Documents/Upload` |
-| Rapor | `/Documents/Report/{id}` |
-| Staj günü seçimi | `/Documents/InternshipDays/{id}` |
-| Google Form URL | `/Documents/GoogleForm/{id}` |
-| Belge dosyasını indirme | `/Files/Download/{id}` |
-| Admin özet (sayılar, son 7 gün, en sık başarısız kurallar) | `/Admin` |
-| Admin başvurular (filtre, sayfalama) | `/Admin/Documents` |
-| Admin tamamlananlar ve Ek-17 üretme | `/Admin/Completed`, `/Admin/Ek17` |
-| Admin detay / düzenle / yeniden doğrula | `/Admin/Details/{id}`, `/Admin/Edit/{id}`, `/Admin/Revalidate/{id}` (POST) |
-| Excel raporu (filtreye uyan başvurular) | `/Reports/Excel` |
-| Veri seti yükle / yönetimi | `/Dataset/Upload`, `/StudentDataset` |
-| Resmi tatiller | `/Holidays` |
-| Kilitli hesaplar | `/LockedAccounts` |
+Öğrenci belge sayfasında Google Form adresini kaydeder (`docs.google.com` ya da `forms.gle`, başka adres uyarıyla reddedilir). Belge Tamamlandı olunca sistem formu açıp soru başlıklarını Ek-16 alanlarıyla eşleştirmeye ve yanıtı göndermeye çalışıyor. Form herkese açık, giriş istemeyen ve tek sayfalı olmalı, soru başlıkları "Ad Soyad", "T.C. Kimlik No" gibi olmalı. Aynı belge iki kez gönderilmiyor, hata olursa belgeye yazılıyor ve **Şimdi gönder / Yeniden gönder** düğmesi çıkıyor. Admin **Tamamlananlar** sayfasında belgeleri seçip `Templates/Ek17.xlsx` şablonundan Ek-17 üretir (en fazla 17 öğrenci). `/Reports/Excel` filtreye uyan başvuruların Excel raporunu indirir.
 
-Öğrenci yalnızca kendi belgesini görebilir. Admin sayfalarına öğrenciyle girilirse 403 döner.
+Rol adları `ROLE_STUDENT` ve `ROLE_ADMIN`. Öğrenci `/Student`, `/Documents/Upload`, `/Documents/Report/{id}` ve `/Documents/GoogleForm/{id}` sayfalarını kullanır ve yalnızca kendi belgesini görür. Admin `/Admin` (özet), `/Admin/Documents`, `/Admin/Completed`, `/Dataset/Upload`, `/StudentDataset`, `/Holidays` ve `/LockedAccounts` sayfalarını kullanır. Yetkisiz erişimde 403 sayfası açılıyor ve 3 saniye sonra girişe yönlendiriyor.
 
-## Belge statü akışı
-
-```
-Yüklendi → İnceleniyor → Hatalı/Eksik → (düzeltilip yeniden yüklenir) → Onaylandı → Tamamlandı
-```
-
-Geçişler `DocumentStatusService` içinde tek yerde denetlenir, geçersiz geçiş hata verir. **Tamamlandı** belge öğrenci tarafından değiştirilemez ve silinemez, bu kontrol sunucu tarafındadır. Admin Tamamlandı belgeyi düzenleyebilir, yeniden doğrulayabilir ve silebilir. Hatalı/Eksik belge yeniden yüklenirken aynı kayıt güncellenir ve form eski bilgilerle dolu gelir. Admin düzenlemesi statüye dokunmaz, sonuçları ve statüyü güncellemek için **Yeniden doğrula** düğmesi kullanılır.
-
-## Doğrulama kuralları
-
-Her kural `ValidationRuleBase`'den türer. Sonuçlar **Hata** ya da **Uyarı** düzeyindedir. Yalnızca hata belgeyi Hatalı / Eksik yapar, uyarılar raporda görünür ama belge yine Tamamlanabilir.
-
-| Kural | Ne kontrol eder |
-|---|---|
-| Kimlik numarası | 11 hane, T.C. için ilk hane 0 olamaz ve algoritma, yabancı için `99` ile başlama |
-| Telefon biçimi | `+90 xxx xxx xx xx` |
-| E-posta biçimi | Öğrenci, işyeri ve işveren e-postaları |
-| Adres | İkametgâh ve işyeri adresi Mahalle, Cadde/Sokak, Bina No, Daire No ve sonda İlçe/İl parçalarını bu sırayla ve eksiksiz içermeli |
-| Mühendis sayısı | Boş ya da 1'in altı hata, 5'in altı uyarı (mühendisin mezun olduğu bölüm belirtilmeli) |
-| Öğretim yılı | `2025-2026 Bahar` biçiminde, ardışık iki yıl ve Güz, Bahar ya da Yaz. Staj tarihleri bu öğretim yılının (1 Eylül - 31 Ağustos) içinde kalmalı |
-| Teslim tarihi | Belge staj başlangıcından en az 30 gün önce teslim edilmeli, değilse stajın başlayabileceği en erken tarih önerilir |
-| Staj günü | Belgedeki gün sayısı, seçilen günler ve tarih aralığından resmi tatiller düşülerek hesaplanan sayıyla aynı olmalı. Belgedeki tarihler seçilen aralıkta olmalı. Gün seçilmemişse uyarı verir. Belgede "hafta sonu çalışılıyor: Hayır" yazarken Cumartesi ya da Pazar seçilmişse de uyarı verir |
-| İşveren ve onay alanları | İşveren bölümü tam dolu olmalı, kaşe ve imza bulunmalı. Öğrenci ve staj danışmanı onay kısımları boş olmalı |
-| Form ve belge karşılaştırma | Formdaki bilgi ile belgeden okunan bilgi |
-| Veri seti karşılaştırma | Belgedeki bilgi ile veri setindeki resmi kayıt (uyarı düzeyinde, admin detayında ayrı gösterilir, öğrenci raporunda gizlidir) |
-
-Yükleme sırasında dosya biçimi (`.doc`, `.docx`, PDF, JPEG, PNG), boş dosya ve 10 MB sınırı kontrol edilir. Belge okunamazsa (bozuk dosya, LibreOffice ya da Google girişi yok) rapora "Belge okunamadı" yazılır.
-
-## Görsel (OCR) okuma
-
-JPEG ve PNG belgeler şu adımlarla okunur:
-
-1. `IOcrClient` arayüzünü `GoogleVisionOcrClient` uygular (Google Cloud Vision, `DOCUMENT_TEXT_DETECTION`). Bunu `CachingOcrClient` sarar: aynı görsel için sonuç `Uploads/ocr-cache` klasöründen gelir.
-2. `ImageFieldExtractor` kelimeleri konumlarına göre okur: fotoğrafın eğimini düzeltir, sütunları kalibre eder, etiketleri ("ADI", "TARİH" gibi) bulanık eşleştirerek her etiketin değerini bulur.
-3. `ImageMarkDetector` görselin piksellerine bakarak işveren imza/kaşe alanında ve öğrenci ile danışman onay alanlarında mürekkep olup olmadığını belirler. İşveren alanında mürekkep varsa imza ve kaşe ikisi de var sayılır (PDF okuyucuyla aynı mantık).
-
-El yazısı alanların okunma kalitesi Google Cloud Vision'a bağlıdır.
-
-## Google Form ve Ek-17
-
-**Google Form:** Öğrenci, belge sayfasından staj evrakı teslim Google Form'unun adresini kaydeder. Adres `docs.google.com` ya da `forms.gle` değilse pop-up uyarı çıkar. Belge **Tamamlandı** olunca belgedeki bilgiler forma otomatik gönderilir. Form soruları sayfadan okunup bilgilerle eşleştirilir, bu yüzden form tek sayfalı ve giriş gerektirmeyen bir form olmalıdır. Aynı belge iki kez gönderilmez. Gönderim başarısız olursa hata belgeye yazılır ve **Şimdi gönder / Yeniden gönder** düğmesi görünür.
-
-**Ek-17:** Admin, **Tamamlananlar** sayfasında belgeleri seçip Ek-17 üretir. Çıktı `Templates/Ek17.xlsx` şablonundan oluşturulur (en fazla 17 öğrenci) ve yalnızca Tamamlandı belgeler seçilebilir. Ayrıca `/Reports/Excel`, filtreye uyan başvuruların raporunu Excel olarak indirir.
-
-## Oturum ve güvenlik
-
-- Şifreler BCrypt ile hash'lenir. 5 hatalı girişte hesap kilitlenir, her deneme `LoginAttempts` tablosuna yazılır. Admin, **Kilitli Hesaplar** sayfasından kilidi açar.
-- Giriş, JWT içeren bir çerezle yapılır (JWT 4 saat geçerlidir). Çıkışta JWT'nin kimliği (`jti`) iptal listesine yazılır, çerez kopyalanmış olsa bile artık geçersizdir.
-- Çerez `Secure` ve `SameSite=Lax` işaretlidir, uygulama HTTPS'e yönlendirir.
-- `UserName` ve `Email` sütunları benzersizdir. Kayıtta tekrar kontrolü kodda da yapılır, kullanıcıya anlaşılır mesaj verilir.
-- Yetkisiz erişimde 403 sayfası açılır ve 3 saniye sonra girişe yönlendirir.
+5 hatalı girişte hesap kilitleniyor (admin **Kilitli Hesaplar** sayfasından açar), her deneme `LoginAttempts` tablosuna yazılıyor. Çerez `Secure`, `HttpOnly` ve `SameSite=Lax`, JWT ve çerez 4 saat geçerli. Çıkışta JWT'nin `jti` değeri iptal listesine yazılıyor, çerez kopyalanmış olsa bile geçersiz kalıyor. `UserName` ve `Email` benzersiz.
 
 ## Proje yapısı
 
 ```
-Diyagramlar/          Mermaid diyagram dosyaları
+Diyagramlar/          Mermaid diyagramları
 Rapor/                Vize raporu (PDF)
 StajSistemi.Tests/    xUnit birim testleri
 StajSistemi/
-  Controllers/        Ekran mantığı (Auth, Student, Documents, Admin, Dataset, StudentDataset,
-                      Holidays, LockedAccounts, Reports, Files, Home)
-  Views/              Razor ekranları
-  Models/             Ekrana özel ViewModel sınıfları
-  DTOs/               Giriş, kayıt ve veri seti sonuç nesneleri
-  Domain/             Entities, Enums, Interfaces (ortak çekirdek)
-  Validation/         Doğrulama altyapısı ve Rules/ altında tek tek kurallar
-  Services/           İş mantığı (Auth, Documents, Dataset, Extractors, Ocr, GoogleForms, Holidays)
-  Helpers/            Telefon biçimi, T.C. kimlik algoritması, statü görünümü
-  Data/               AppDbContext, DbSeeder, örnek veri seti (students.csv)
+  Controllers/        Auth, Student, Documents, Admin, Dataset, StudentDataset, Holidays,
+                      LockedAccounts, Reports, Files, Home
+  Views/, wwwroot/    Razor ekranları, Bootstrap ve diğer statik dosyalar
+  Models/, DTOs/      Ekrana özel ViewModel sınıfları, giriş ve sonuç nesneleri
+  Domain/             Entities, Enums, Interfaces
+  Validation/         Doğrulama altyapısı, Rules/ altında kurallar
+  Services/           Kimlik, Documents, Dataset, Extractors, Ocr, GoogleForms, Holidays
+  Helpers/, Extensions/  Telefon biçimi, T.C. algoritması, statü görünümü, claim yardımcıları
+  Data/               AppDbContext, DbSeeder, students.csv
   Migrations/         Tablo planları
-  Templates/          Ek-17 Excel şablonu (Ek17.xlsx)
+  Templates/          Ek17.xlsx
   TestBelgeleri/      Örnek Ek-16 belgeleri
   Uploads/            Yüklenen belgeler ve OCR önbelleği (git'e girmez)
 ```
 
-## NYP prensipleri
+NYP prensipleri: `User` içindeki `PasswordHash`, `FailedLoginCount` ve `IsLocked` alanları `private set`, yalnızca `RegisterFailedLogin` ve `Unlock` gibi metotlarla değişiyor (kapsülleme). `ValidationResult` alanları `init`. `User` soyut bir sınıf, servisler ve kurallar `IValidationRule`, `IDocumentFieldExtractor`, `IOcrClient`, `IFileStorage` gibi arayüzler üzerinden kullanılıyor (soyutlama). `Student` ve `Admin` `User`'dan, tüm kurallar `ValidationRuleBase`'den türüyor (kalıtım). `Role` her alt sınıfta farklı değer döndürüyor, doğrulama servisi tüm `IValidationRule` nesnelerini aynı çağrıyla çalıştırıyor, belge okuyucu dosya uzantısına göre `IDocumentFieldExtractor` uygulamaları arasından seçiliyor, `IOcrClient` için `GoogleVisionOcrClient` ve onu saran `CachingOcrClient` var (çok biçimlilik).
 
-| Prensip | Örnek |
-|---|---|
-| Kapsülleme | `User` içinde `PasswordHash`, `FailedLoginCount`, `IsLocked` alanları `private set`, yalnızca `RegisterFailedLogin`, `Unlock` gibi metotlarla değişir. `DocumentStatusService` geçişleri ve Tamamlandı kilidini içinde tutar. `ValidationResult` alanları `init` |
-| Soyutlama | `abstract User`, `IValidationRule`, `IDocumentFieldExtractor`, `IOcrClient`, `IValidationService`, `ICurrentUserService`, `IDocumentService`, `IFileStorage`, `IGoogleFormSubmitter` |
-| Kalıtım | `Student : User`, `Admin : User`, her kural `ValidationRuleBase`'den türer |
-| Çok biçimlilik | `Role` override'ları, doğrulama servisinin tüm `IValidationRule` nesnelerini aynı çağrıyla çalıştırması, `IDatasetReader` ve `IDocumentFieldExtractor` için uzantıya göre uygulama seçimi, `IOcrClient` için `GoogleVisionOcrClient` ve onu saran `CachingOcrClient` |
-
-## Diyagramlar
-
-| Dosya | İçerik |
-|---|---|
-| [use-case.md](Diyagramlar/use-case.md) | Use case |
-| [class-diyagrami.md](Diyagramlar/class-diyagrami.md) | Class: alan modeli, doğrulama ve belge okuyucular |
-| [class-diyagrami-servisler.md](Diyagramlar/class-diyagrami-servisler.md) | Class: servisler ve controller'lar |
-| [class-diyagrami-kimlik-veri.md](Diyagramlar/class-diyagrami-kimlik-veri.md) | Class: kimlik ve veri sınıfları |
-| [er-diyagrami.md](Diyagramlar/er-diyagrami.md) | Veri tabanı (ER) |
-| [durum-diyagrami.md](Diyagramlar/durum-diyagrami.md) | UML durum: belge statüleri |
-| [sequence-yukleme.md](Diyagramlar/sequence-yukleme.md) | UML sıralama: belge yükleme |
-| [sequence-cikis.md](Diyagramlar/sequence-cikis.md) | UML sıralama: çıkış |
-| [akis-belge.md](Diyagramlar/akis-belge.md) | Akış: yükleme ve doğrulama |
-| [akis-giris.md](Diyagramlar/akis-giris.md) | Akış: giriş ve kilitleme |
-| [akis-kilit-acma.md](Diyagramlar/akis-kilit-acma.md) | Akış: kilit açma |
-| [akis-kayit.md](Diyagramlar/akis-kayit.md) | Akış: kayıt |
-| [akis-veriseti.md](Diyagramlar/akis-veriseti.md) | Akış: veri seti yükleme |
-| [akis-staj-gunu.md](Diyagramlar/akis-staj-gunu.md) | Akış: staj günü hesabı |
-| [akis-ek17.md](Diyagramlar/akis-ek17.md) | Akış: Ek-17 üretimi |
-| [akis-ocr.md](Diyagramlar/akis-ocr.md) | Akış: görsel (OCR) okuma |
-
-GitHub bu dosyaları açınca diyagramları çizilmiş olarak gösterir.
+Diyagramlar GitHub'da çizilmiş olarak açılıyor. Use case: [use-case](Diyagramlar/use-case.md). Class: [alan modeli ve doğrulama](Diyagramlar/class-diyagrami.md), [servisler ve controller'lar](Diyagramlar/class-diyagrami-servisler.md), [kimlik ve veri](Diyagramlar/class-diyagrami-kimlik-veri.md). Veri tabanı: [ER](Diyagramlar/er-diyagrami.md). Durum: [belge statüleri](Diyagramlar/durum-diyagrami.md). Sıralama: [yükleme](Diyagramlar/sequence-yukleme.md), [çıkış](Diyagramlar/sequence-cikis.md). Akış: [belge](Diyagramlar/akis-belge.md), [giriş](Diyagramlar/akis-giris.md), [kilit açma](Diyagramlar/akis-kilit-acma.md), [kayıt](Diyagramlar/akis-kayit.md), [veri seti](Diyagramlar/akis-veriseti.md), [staj günü](Diyagramlar/akis-staj-gunu.md), [Ek-17](Diyagramlar/akis-ek17.md), [OCR](Diyagramlar/akis-ocr.md).
 
 ## Bilinen sınırlamalar
 
-- Görsel okuma Google Cloud Vision'a bağlıdır: internet ve `gcloud` girişi gerekir, çok bozuk ya da eğik çekilmiş fotoğraflarda alan kaçabilir. Okuyucu Ek-16 şablonunun düzenine göre ayarlandı ve az sayıda örnek görselle denendi.
-- OCR, yükleme isteği içinde eşzamanlı çalışır, ayrı bir arka plan kuyruğu yoktur.
-- İmza ve kaşe tespiti mürekkep olup olmadığına bakar. İşveren alanında mürekkep varsa ikisi de var sayılır, imza ile kaşe birbirinden ayırt edilmez.
-- ImageSharp 4.x, Release derlemesi için Six Labors lisansı ister. Debug derlemede çalışır ve "No Six Labors license found" uyarısı verir.
-- Taranmış (görüntü) PDF okunamaz.
-- Google Form gönderimi yalnızca tek sayfalı, giriş gerektirmeyen formlarda çalışır. Adres kontrolü biçime bakar (`docs.google.com`, `forms.gle`), formun açılıp açılmadığı gönderim sırasında anlaşılır.
-- Doğrulama beklenmedik şekilde çökerse belge İnceleniyor'da takılmasın diye Hatalı/Eksik'e düşer. Bu durumda sebep rapora yazılmaz, terminalde loglanır.
-- Kayıtta yalnızca öğrenci numarası eşleşmesi aranır, e-posta eşleşmesi şart değildir.
-- Zaman damgaları karışıktır: belge yükleme ve Google Form gönderim zamanı yerel saatle (`DateTime.Now`), giriş denemeleri, token iptali ve veri seti kaydı UTC ile saklanır.
-- Mühendis sayısı 5'in altındaysa rapor mezun olunan bölümü belirtmeyi ister, ama bu bilgiyi girmek için ayrı bir form alanı yoktur.
+Görsel okuma internet ve `gcloud` girişi ister, az sayıda örnek görselle denendi ve çok eğik ya da bozuk fotoğraflarda bir alan kaçabilir. El yazısı alanların okunma kalitesi Google Cloud Vision'a bağlı. OCR, yükleme isteğinin içinde çalışıyor, ayrı bir arka plan kuyruğu yok. Taranmış (görüntü) PDF okunamıyor. İmza ve kaşe tespiti yalnızca mürekkep olup olmadığına bakıyor, işveren alanında mürekkep varsa ikisi de var sayılıyor. `.doc` desteği LibreOffice'e bağlı, denendi ve çalışıyor. Depoda `.doc` örneği yok.
+
+Google Form gönderimi gerçek bir formla denendi. Yalnızca tek sayfalı ve giriş istemeyen formlarda çalışıyor. Adres kontrolü yalnızca alan adına bakıyor, formun gerçekten açılıp açılmadığı gönderim sırasında anlaşılıyor.
+
+Staj günü seçimi isteğe bağlı: seçilmezse gün sayısı doğrulanamıyor, kural uyarı veriyor ve belgedeki gün sayısı yanlış olsa bile belge Tamamlandı olabilir. Mühendis sayısı 5'in altındaysa rapor mezun olunan bölümü ister ama bunu girmek için bir form alanı yok. Doğrulama beklenmedik şekilde çökerse belge Hatalı / Eksik'e düşüyor ve sebep rapora değil terminal loguna yazılıyor. Kayıtta yalnızca öğrenci numarası eşleşmesi aranıyor, e-posta eşleşmesi şart değil ve veri setinde olmayan bir öğrenci numarasıyla da kayıt olunabiliyor. Zaman damgaları karışık: belge yükleme ve Google Form gönderim zamanı yerel saatle (`DateTime.Now`), giriş denemeleri, token iptali ve veri seti kaydı UTC ile saklanıyor. ImageSharp 4.x, Release derlemesi için Six Labors lisansı istiyor, Debug derlemede çalışıyor ve "No Six Labors license found" uyarısı veriyor.
 
 ## Geliştiriciler
 
