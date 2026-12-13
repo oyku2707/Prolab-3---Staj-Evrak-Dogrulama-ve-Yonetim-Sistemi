@@ -86,6 +86,8 @@ Tarayıcıda `https://localhost:7124` adresini açın. Giriş çerezi yalnızca 
 dotnet dev-certs https --trust
 ```
 
+Uygulamayı başlattığınızda terminalde `The ASP.NET Core developer certificate is not trusted` uyarısı çıkıyorsa sertifikaya henüz güvenilmemiştir ve tarayıcı güvenlik hatası verir. Komutu çalıştırdıktan sonra tarayıcıyı tamamen kapatıp açın ve uygulamayı yeniden başlatın, uyarı artık çıkmamalıdır. Düzelmezse önce `dotnet dev-certs https --clean`, ardından yine `--trust` çalıştırın. Linux'ta `--trust` desteklenmez.
+
 Kod değiştirdikten sonra uygulamayı durdurup (`Ctrl + C`) yeniden çalıştırın. Tabloları her zaman migration ile kurun, elle kurulmuş tablolar migration ile çakışır.
 
 ### 6. Görsel (OCR) okuma için Google girişi (isteğe bağlı)
@@ -110,8 +112,8 @@ Testler staj günü hesabı, telefon biçimi ve T.C. kimlik algoritması için y
 ## İlk kullanım
 
 1. `admin` kullanıcı adı ve `Seed:AdminPassword` değeri ile giriş yapın.
-2. **Veri Seti Yükle** sayfasından `StajSistemi/Data/students.csv` dosyasını yükleyin. Dosya bilerek hatalı satırlar içerir, reddedilen satırlar numarasıyla listelenir.
-3. **Resmi Tatiller** sayfasından resmi tatil listesini yükleyin (CSV, ilk satır `Date,Name`, tarihler `dd.MM.yyyy` ya da `yyyy-MM-dd`). Staj günü sayısı hesabında bu tarihler çıkarılır.
+2. **Veri Seti Yükle** sayfasından `StajSistemi/Data/students.csv` dosyasını yükleyin. Dosya bilerek hatalı satırlar içerir, reddedilen satırlar numarasıyla listelenir. Aynı dosyayı yeniden yüklerseniz öğrenci numarası aynı olan kayıtlar güncellenir (hesap bağlantısı bozulmaz), veri setindeki bir düzeltme bu şekilde uygulanır.
+3. Resmi tatiller (2026-2027) uygulama her açıldığında eksikse kendiliğinden eklenir, ayrıca yüklemeniz gerekmez. **Resmi Tatiller** sayfasından listeyi görebilir, isterseniz kendi listenizi CSV olarak yükleyebilirsiniz (ilk satır `Date,Name`, tarihler `dd.MM.yyyy` ya da `yyyy-MM-dd`). Aynı tarih varsa adı güncellenir, yoksa eklenir. Staj günü sayısı hesabında bu tarihler çıkarılır.
 4. Çıkış yapıp **Kayıt Ol**'dan öğrenci hesabı açın. Öğrenci numarası olarak veri setindeki bir numarayı (örneğin `220229001`) girerseniz profil hesabınıza bağlanır.
 5. Öğrenci olarak **Evrak Yükle**'den `StajSistemi/TestBelgeleri` klasöründeki örnek belgelerden birini yükleyin ve formu doldurun. Staj günlerini ve tarih aralığını **Staj günü seçimi** kartından belirtin, gün sayısı kuralı bununla çalışır.
 
@@ -119,13 +121,14 @@ Test belgelerinde dikkat: sistem formdaki bilgiyi belgeyle karşılaştırır. F
 
 | Dosya | Beklenen sonuç |
 |---|---|
-| `ornek1.docx` (form belgeyle aynı doldurulursa) | Form ve belge karşılaştırması tutar. Tamamlandı için aşağıdaki Teslim tarihi notuna bakın |
+| `ornek1.docx` (form belgeyle aynı doldurulursa) | Form ve belge karşılaştırması tutar. Tarihleri geçmişte kaldığı için **Teslim tarihi** hatası verir, belge Hatalı / Eksik olur (aşağıdaki nota bakın) |
 | `ornek2_hatali.docx` | Hatalı / Eksik |
-| `ornek3_ahmet.docx` ve `ornek3_ahmet.pdf` (öğrenci numarası `220229001` ile kayıtlı hesap, form belgeyle aynı doldurulursa) | Form, belge ve veri seti karşılaştırması tutar. Tamamlandı için aşağıdaki Teslim tarihi notuna bakın |
+| `ornek3_ahmet.docx` ve `ornek3_ahmet.pdf` (öğrenci numarası `220229001` ile kayıtlı hesap, form belgeyle aynı doldurulursa) | Form, belge ve veri seti karşılaştırması tutar. Tarihleri geçmişte kaldığı için **Teslim tarihi** hatası verir, belge Hatalı / Eksik olur (aşağıdaki nota bakın) |
+| `ornek3_gelecek.docx` (öğrenci numarası `220229001` ile kayıtlı hesap, form belgeyle aynı doldurulur, **Staj günü seçimi** kartında Pazartesi-Cuma ve 15.02.2027 - 05.03.2027 seçilir) | **Tamamlandı**: tüm kontroller geçer (raporda 41 geçen kontrol, 0 hata, 0 uyarı). Başlangıç tarihi 15.02.2027 olduğu için belge en geç 16.01.2027'de yüklenmelidir, sonrasında Teslim tarihi kuralı hata verir |
 | `.txt`, `.exe` gibi uzantılar | Yükleme reddedilir, uyarı gösterilir |
 | `.jpg`, `.jpeg`, `.png` | OCR ile okunur (bölüm 6'daki Google girişi ve internet gerekir). Depoda örnek görsel yoktur, Ek-16 şablonunun fotoğrafı ya da taraması beklenir |
 
-Teslim tarihi notu: belgedeki staj başlangıç tarihi, belgeyi yüklediğiniz günden en az 30 gün sonra değilse **Teslim tarihi** kuralı hata verir. Örnek belgelerin tarihleri geçmişte kaldıysa bu kural raporda hata olarak görünür, bu beklenen davranıştır. **Tamamlandı** sonucunu görmek için başlangıç tarihi en az 30 gün sonra olan bir belge gerekir. Staj günü kuralı da girilen günlere ve tarih aralığına bağlıdır.
+Teslim tarihi notu: belgedeki staj başlangıç tarihi, belgeyi yüklediğiniz günden en az 30 gün sonra değilse **Teslim tarihi** kuralı hata verir. `ornek1.docx` ve `ornek3_ahmet` dosyalarının tarihleri (01.07.2026 - 30.07.2026) geçmişte kaldığı için bu kural onlarda raporda hata olarak görünür, bu beklenen davranıştır. **Tamamlandı** sonucunu görmek için `ornek3_gelecek.docx` kullanın ya da başlangıç tarihi en az 30 gün sonra olan kendi belgenizi hazırlayın. Staj günü kuralı da girilen günlere ve tarih aralığına bağlıdır.
 
 Desteklenen biçimler: `.docx`, `.doc` (LibreOffice gerekir), metin tabanlı `.pdf`, `.jpg`, `.jpeg` ve `.png`. PDF okuyucu yazıların sayfadaki konumuna göre çalıştığı için Ek-16 şablonunun düzenini bekler. Fotoğraftan veya taramadan üretilmiş (görüntü) PDF'ler okunamaz.
 
@@ -143,7 +146,6 @@ Desteklenen biçimler: `.docx`, `.doc` (LibreOffice gerekir), metin tabanlı `.p
 | Öğrenci belge listesi | `/Student` |
 | Evrak yükle | `/Documents/Upload` |
 | Rapor | `/Documents/Report/{id}` |
-| Staj günü seçimi | `/Documents/InternshipDays/{id}` |
 | Google Form URL | `/Documents/GoogleForm/{id}` |
 | Belge dosyasını indirme | `/Files/Download/{id}` |
 | Admin özet (sayılar, son 7 gün, en sık başarısız kurallar) | `/Admin` |
@@ -276,6 +278,7 @@ GitHub bu dosyaları açınca diyagramları çizilmiş olarak gösterir.
 - Kayıtta yalnızca öğrenci numarası eşleşmesi aranır, e-posta eşleşmesi şart değildir.
 - Zaman damgaları karışıktır: belge yükleme ve Google Form gönderim zamanı yerel saatle (`DateTime.Now`), giriş denemeleri, token iptali ve veri seti kaydı UTC ile saklanır.
 - Mühendis sayısı 5'in altındaysa rapor mezun olunan bölümü belirtmeyi ister, ama bu bilgiyi girmek için ayrı bir form alanı yoktur.
+- Yükleme formunda staj günü seçimi isteğe bağlıdır. Gün seçilmeden yüklenen belgede gün sayısı doğrulanamaz, kural yalnızca uyarı verir. Bu yüzden belgedeki gün sayısı yanlış olsa bile, başka hata yoksa belge Tamamlandı olabilir.
 
 ## Geliştiriciler
 
