@@ -356,9 +356,12 @@ internal static class OcrLayout
 internal static class FormReader
 {
     // Sütun başlangıçları (PDF noktası): etiket bölgeleri ile değer bölgelerini ayıran eşikler.
-    private const double LeftValueX = 190;     // sol değer sütunu
-    private const double RightLabelX = 280;    // sağ etiket sütunu
+    private const double LeftValueX = 170;     // sol değer sütunu (el yazısı, yazdırılmış değerden birkaç punto sola başlayabilir)
+    private const double RightLabelX = 280;    // sağ etiket sütunu (şablondaki yeri; bölümün gerçek sütunu FindRightLabelX ile bulunur)
     private const double RightValueX = 415;    // sağ değer sütunu
+    private const double RightLabelSearchX = 270;  // sağ etiket sütununu arama aralığının başı
+    private const double RightLabelShift = 30;     // sütun şablondakinden bu kadar sağdaysa sınır kaydırılır
+    private const double RightLabelMargin = 8;     // kaydırılan sınırın etiketlerden payı
     private const double LeftOnlyMaxX = 310;   // işveren bölümünde "İmza / Kaşe" yazısını alma
 
     // Değer satırlarını etiketlere atarken kullanılan ayarlar.
@@ -519,11 +522,12 @@ internal static class FormReader
     {
         var sec = all.Where(w => w.Top >= y0 && w.Top < y1).ToList();
         var result = fields.ToDictionary(f => f.Name, _ => new List<string>());
+        var rightLabelX = FindRightLabelX(sec);
 
         // 1) Etiketleri bul: her sütunda şablondaki sırayı bozmayan en iyi eşleşme.
         var left = new List<Label>();
         var right = new List<Label>();
-        foreach (var (col, lo, hi) in new[] { ('L', 0.0, LeftValueX), ('R', RightLabelX, RightValueX) })
+        foreach (var (col, lo, hi) in new[] { ('L', 0.0, LeftValueX), ('R', rightLabelX, RightValueX) })
         {
             var colFields = fields.Where(f => f.Col == col).ToArray();
             if (colFields.Length == 0) continue;
@@ -546,7 +550,7 @@ internal static class FormReader
             var mine = labels[col];
             if (mine.Count == 0) continue;
 
-            var valueWords = sec.Where(w => w.X >= lo && IsValueWord(w, col, wideTop, leftOnly)).ToList();
+            var valueWords = sec.Where(w => w.X >= lo && IsValueWord(w, col, wideTop, leftOnly, rightLabelX)).ToList();
             var lines = FormText.ToRows(valueWords)
                 .Select(r => (r.Top, Text: string.Join(" ", r.Words.Select(x => x.Text))))
                 .ToList();
@@ -557,11 +561,35 @@ internal static class FormReader
         return result;
     }
 
-    private static bool IsValueWord(LayoutWord w, char col, double? wideTop, bool leftOnly)
+    // Bölümdeki sağ etiket sütununun gerçek başlangıcına göre sol değer sütununun sağ sınırını verir.
+    // Resmi formda "Staj Yapılan Yerin" tablosunun sütunları öğrenci tablosundan farklı yerde başlar
+    // ve el yazısı sabit sınırın dışına taşabilir; sabit 280 kullanılırsa "A.S." ya da telefonun son
+    // hanesi değer sayılmaz. 270 ile RightValueX arasında en az 4 kelimenin hizalandığı ilk yer etiket
+    // sütunudur. Şablondaki yerinden belirgin biçimde sağdaysa sınır oraya göre kaydırılır; değilse
+    // (öğrenci tablosu, düzgün hizalı formlar) eski sabit sınır kullanılır.
+    private static double FindRightLabelX(List<LayoutWord> sec)
+    {
+        var xs = sec.Where(w => w.X >= RightLabelSearchX && w.X < RightValueX).Select(w => w.X).OrderBy(x => x);
+
+        var groups = new List<List<double>>();
+        foreach (var x in xs)
+        {
+            if (groups.Count > 0 && x - groups[^1][^1] <= 6) groups[^1].Add(x);
+            else groups.Add(new List<double> { x });
+        }
+
+        var column = groups.FirstOrDefault(g => g.Count >= 4);
+        if (column is null) return RightLabelX;
+
+        var start = FormText.Median(column);
+        return start >= RightLabelX + RightLabelShift ? start - RightLabelMargin : RightLabelX;
+    }
+
+    private static bool IsValueWord(LayoutWord w, char col, double? wideTop, bool leftOnly, double rightLabelX)
     {
         if (col == 'R') return wideTop is null || w.Top < wideTop;                 // geniş adres satırının taşmasını alma
         if (leftOnly) return w.X < LeftOnlyMaxX;
-        return w.X < RightLabelX || (wideTop is not null && w.Top >= wideTop);     // geniş alan iki sütunu da kaplar
+        return w.X < rightLabelX || (wideTop is not null && w.Top >= wideTop);     // geniş alan iki sütunu da kaplar
     }
 
     // Etiket satırlarını şablondaki etiketlerle eşleştirir. Sıra bozulmaz; toplam benzerlik en büyüktür.
